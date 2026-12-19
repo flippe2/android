@@ -151,7 +151,7 @@ async function initApp() {
     console.log('[BOOT 5] LogicPlugin créé :', logicPlugin.name);
 
     // Chargement optionnel de scheduler_config.json
-    let cfg = {};
+    // let cfg = {};
     try {
         const res = await fetch('./scheduler_config.json', { cache: 'no-cache' });
         if (res.ok) cfg = await res.json();
