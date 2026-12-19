@@ -124,6 +124,32 @@ class GuiBridgeContext extends PluginContext {
 async function initApp() {
     const doTest = true; // Active la barre [t] +1h, [m]atin, [r]eset
 
+    console.log('[BOOT 1] Début initApp');  
+
+    let cfg = {};
+    try {
+        const res = await fetch('./scheduler_config.json', { cache: 'no-cache' });
+        if (res.ok) cfg = await res.json();
+    } catch {}
+    console.log('[BOOT 2] Config chargée');
+
+    const clock = new AssistantClock({
+        mode: doTest ? 'demo' : 'realtime',
+        quietHours: cfg.scheduler?.quiet_hours || [22, 7]
+    });
+
+    const brain = new AIBrain();
+    await brain.init();
+    console.log('[BOOT 3] AIBrain prêt');
+
+    const audio = new AudioIO({ enabled: true, lang: 'fr-FR' });
+    const sched = new SchedulerEngine({ clock, brain, config: cfg });
+    await sched.init();
+    console.log('[BOOT 4] Scheduler prêt');
+
+    const logicPlugin = createLogicPlugin();
+    console.log('[BOOT 5] LogicPlugin créé :', logicPlugin.name);
+
     // Chargement optionnel de scheduler_config.json
     let cfg = {};
     try {
