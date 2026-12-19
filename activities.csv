@@ -1,0 +1,66 @@
+type,type,task,task,tags,time_window,time,time,time,repeat,place,place,place,place,trip_group,score,score,score,history,history,prep,when,when,options,action
+priority,mode,name_english,name,tags,time_window,target,before,after,days,environment,light_need,destination,alternative,trip_group,importance,like,social,last_done,last_selected,prep_recipe,weekdays,not_holidays,choice,plugin
+Obligatoire,Block,Breakfast,Petit-déjeuner,food|morning,early,08:00,30,90,1,indoor,any,home,,,95,80,0,2026-10-25 08:15,2026-10-25 08:15,,,0,coffee|tea|bread|yogurt,
+Obligatoire,Block,Morning medication,Médicament du matin,health|routine,early,08:15,5,15,1,indoor,any,home,,,100,50,0,2026-10-25 08:20,2026-10-25 08:20,,,1,,
+Obligatoire,Block,Morning toilet,Toilette du matin,routine|hygiene,early,08:45,60,120,1,indoor,any,home,,,90,20,0,2026-10-25 08:50,2026-10-25 08:50,,,0,,
+Obligatoire,Block,Shower,Douche,hygiene|routine,morning,09:30,30,60,2,indoor,any,home,,,70,30,0,2026-10-23 09:40,2026-10-23 09:40,,mon|thu,1,,
+Obligatoire,Block,Lunch,Déjeuner,food|midday,midday,12:30,45,60,1,indoor,any,home,,,100,85,0,2026-10-25 12:35,2026-10-25 12:35,,,0,fish|chicken|vegetables|soup,
+Obligatoire,Block,Noon medication,Médicament du midi,health|routine,midday,12:45,5,15,1,indoor,any,home,,,100,50,0,2026-10-25 12:50,2026-10-25 12:50,,,1,,
+Obligatoire,Block,Nap,Sieste,rest|midday|sleep,midday,13:30,30,60,1,indoor,any,home,,,75,95,0,2026-10-25 13:35,2026-10-25 13:35,,,0,,
+Obligatoire,Block,Dinner,Dîner,food|evening,evening,19:00,60,90,1,indoor,any,home,,,95,80,0,2026-10-24 19:10,2026-10-24 19:10,,,0,soup|salad|omelette|pasta,
+Obligatoire,Block,Evening medication,Médicament du soir,health|routine,evening,19:30,5,15,1,indoor,any,home,,,100,50,0,2026-10-24 19:35,2026-10-24 19:35,,,1,,
+Obligatoire,Block,Go to bed,Aller au lit,rest|routine|evening|sleep,evening,22:30,5,15,1,indoor,any,home,,,70,50,0,,,,,,,
+Obligatoire,Block,Wake up,Réveil,rest|routine|morning|sleep,early,07:30,5,15,1,indoor,any,home,,,85,60,0,,,,,,,
+Utile,Normal,Shopping→bakery,Courses → boulangerie,food|fresh|outdoor,morning|afternoon,,,30,2,mixed,any,bakery,Lecture,shopping,75,70,30,2026-10-23 09:30,2026-10-23 09:30,,,1,bread|croissant,
+Utile,Normal,Shopping→pharmacy,Courses → pharmacie,health|errand,morning|afternoon,,,25,7,mixed,any,pharmacy,Lecture,shopping,80,20,20,2026-10-15 10:00,2026-10-15 10:00,,,1,prescription|refill,
+Utile,Normal,Shopping→supermarket,Courses → supermarché,food|stock,morning|afternoon,,,90,2,mixed,any,supermarket,Lecture,shopping,70,30,30,2026-10-20 11:00,2026-10-20 11:00,supermarket_trip,,1,,
+Utile,Normal,Shopping→market,Courses → marché,food|fresh|social,morning|afternoon,,,90,3,outdoor,any,market,Courses → supermarché,shopping,75,60,80,2026-10-20 10:00,2026-10-20 10:00,,sat,1,cheese|fruit|fish,
+Utile,Normal,House cleaning,Ménage,chores|indoor,midday,,,120,7,indoor,any,home,,,60,-10,0,2026-10-20 10:00,2026-10-20 10:00,,,1,dusting|vacuum|bathroom,
+Utile,Normal,Laundry,Lessive,chores|indoor,,,,90,4,indoor,any,home,,,65,10,0,2026-10-22 14:00,2026-10-22 14:00,,,1,colors|whites|delicates,
+Utile,Normal,Ironing,Repassage,chores|indoor,,,,60,7,indoor,any,home,,,55,-20,0,2026-10-19 15:00,2026-10-19 15:00,,,1,,
+Utile,Normal,Change bed sheets,Changer les draps,chores|indoor,,,,45,14,indoor,any,home,,,55,0,0,2026-10-11 11:00,2026-10-11 11:00,,,1,,
+Utile,Normal,Water indoor plants,Arroser les plantes,gardening|plants,,,,15,3,indoor,any,home,,,65,40,0,2026-10-22 18:00,2026-10-22 18:00,,,0,,
+Utile,Normal,Water garden,Arroser le jardin,gardening|plants|outdoor,,,,30,3,outdoor,daylight,garden,Water indoor plants,garden,65,40,0,2026-10-22 18:00,2026-10-22 18:00,,,1,,
+Utile,Normal,Mow lawn,Tondre la pelouse,gardening|outdoor|physical,,,,60,14,outdoor,daylight,garden,Lecture,garden,60,70,0,2026-10-12 17:00,2026-10-12 17:00,,,1,,
+Utile,Normal,Take out trash,Sortir les poubelles,chores|outdoor,,,,10,2,outdoor,any,home,,,60,10,0,2026-10-24 18:00,2026-10-24 18:00,,,1,,
+Utile,Normal,Clean windows,Nettoyer les vitres,chores|indoor,,,,45,30,indoor,any,home,,,45,0,0,2026-10-01 11:00,2026-10-01 11:00,,,1,,
+Utile,Normal,Pay bills,Payer les factures,admin|indoor,,,,20,30,indoor,any,home,,,80,0,0,2026-10-02 15:00,2026-10-02 15:00,,,1,,FINANCE
+Utile,Mini,Balance exercise,Exercice d'équilibre,exercise|balance|indoor,,,,10,1,indoor,any,home,,,60,60,0,2026-10-25 16:00,2026-10-25 16:00,,,0,,EXERCICE
+Utile,Mini,Strength exercise,Exercice de force,exercise|strength|indoor,,,,10,1,indoor,any,home,,,60,50,0,2026-10-25 11:00,2026-10-25 11:00,,,0,,EXERCICE
+Utile,Mini,Stretching,Étirements,exercise|flexibility|indoor,,,,10,1,indoor,any,home,,,65,70,0,2026-10-25 09:00,2026-10-25 09:00,,,0,,EXERCICE
+Utile,Mini,Memory exercise,Exercice de mémoire,cognition|mental|indoor,,,,15,1,indoor,any,home,,,70,85,0,2026-10-25 17:00,2026-10-25 17:00,,,0,,ANKI
+Utile,Mini,Cognition game,Jeu de mémoire,cognition|mental|indoor,,,,15,1,indoor,any,home,,,65,80,0,2026-10-25 15:00,2026-10-25 15:00,,,0,,LOGIC
+Utile,Mini,Breathing exercise,Exercice de respiration,breathing|calm|indoor,,,,5,1,indoor,any,home,,,55,75,0,2026-10-24 20:00,2026-10-24 20:00,,,0,,SOUFFLE_CALME
+Agréable,Normal,Walk→park,Marche → parc,nature|exercise|outdoor,,,,45,1,outdoor,daylight,park,Lecture,,70,95,40,2026-10-24 10:00,2026-10-24 10:00,,,0,,GUIDAGE
+Agréable,Normal,Walk→river,Marche → rivière,nature|exercise|outdoor,,,,60,3,outdoor,daylight,river,Lecture,,65,90,40,2026-10-20 10:00,2026-10-20 10:00,,,0,,GUIDAGE
+Agréable,Normal,Bicycle,Vélo,exercise|outdoor|nature,,,,60,2,outdoor,daylight,road,Lecture,,65,100,20,2026-10-23 14:00,2026-10-23 14:00,bike_outing,,0,,GUIDAGE
+Agréable,Normal,Reading,Lecture,quiet|indoor|culture,,,,45,2,indoor,any,home,,,40,90,0,2026-10-24 20:00,2026-10-24 20:00,,,0,novel|history|biography,LECTURE
+Agréable,Normal,Music practice,Pratique musicale,music|indoor|creative,,,,30,2,indoor,any,home,,,45,100,0,2026-10-22 17:00,2026-10-22 17:00,,,1,piano|guitar,MUSICCOMP
+Agréable,Normal,Radio,Radio,music|indoor|relax,,,,30,1,indoor,any,home,,,20,85,0,2026-10-25 09:00,2026-10-25 09:00,,,0,music|culture,MUSIQUE
+Agréable,Normal,TV documentary,Documentaire TV,culture|indoor|relax,,,,45,2,indoor,any,home,,,15,40,0,2026-10-24 21:00,2026-10-24 21:00,,,0,travel|documentary|cooking,
+Supprimé,Normal,Sewing,Couture,creative|indoor|craft,,,,60,3,indoor,any,home,,,35,85,0,2026-10-19 14:00,2026-10-19 14:00,,,1,,
+Agréable,Normal,Painting,Peinture,creative|indoor|art,,,,60,3,indoor,any,home,,,35,80,0,2026-10-17 15:00,2026-10-17 15:00,,,1,,
+Supprimé,Normal,Knitting,Brodage,creative|indoor|craft,,,,45,3,indoor,any,home,,,30,75,0,2026-10-20 16:00,2026-10-20 16:00,,,1,,
+Agréable,Normal,Baking,Pâtisserie,cooking|indoor|sweet,,,,90,7,indoor,any,home,,,55,100,20,2026-10-18 15:00,2026-10-18 15:00,,,1,cake|pie|cookies,
+Agréable,Normal,Gardening,Jardinage,gardening|outdoor|nature,,,,60,3,outdoor,daylight,garden,Reading,,60,80,10,2026-10-21 10:00,2026-10-21 10:00,,,1,,
+Agréable,Normal,Visit Marie,Visiter Marie,gardening|orchids|social|conversation,,,,90,7,outdoor,any,MarieHome,Call Marie,,60,80,100,2026-10-20 14:00,2026-10-20 14:00,,,0,,
+Agréable,Normal,Visit Jean,Visiter Jean,woodworking|social|crafts|conversation,,,,90,14,outdoor,any,JeanHome,Call Jean,,55,70,100,2026-10-11 14:00,2026-10-11 14:00,,,0,,
+Agréable,Normal,Visit Nick,Visiter Nick,swimming|sports|social|conversation,,,,90,14,outdoor,any,NickHome,Call Nick,,45,60,100,2026-10-08 14:00,2026-10-08 14:00,,,0,,
+Agréable,Normal,Call Marie,Appeler Marie,social|conversation|phone,,,,20,7,indoor,any,home,,,55,85,80,2026-10-21 18:00,2026-10-21 18:00,,,0,,
+Agréable,Normal,Call Jean,Appeler Jean,social|conversation|phone,,,,20,14,indoor,any,home,,,50,70,80,2026-10-15 18:00,2026-10-15 18:00,,,0,,
+Agréable,Normal,Call daughter,Appeler ma fille,social|family|phone,,,,20,7,indoor,any,home,,,60,90,100,2026-10-22 19:00,2026-10-22 19:00,,,0,,
+Agréable,Mini,Listen MP3,Écouter MP3,music|relax|indoor,,,,20,1,indoor,any,home,,,10,80,0,2026-10-25 18:30,2026-10-25 18:30,,,0,,MUSIQUE
+Agréable,Mini,Crossword,Mots croisés,cognition|relax|indoor,,,,20,2,indoor,any,home,,,30,75,0,2026-10-23 17:00,2026-10-23 17:00,,,0,,VOCABULAIRE
+Agréable,Mini,Coffee on balcony,Café au balcon,relax|outdoor|quiet,,,,20,1,outdoor,twilight_ok,balcony,Listen MP3,,20,85,0,2026-10-24 16:00,2026-10-24 16:00,,,0,,
+Agréable,Mini,Photo album,Album photo,memory|emotional|indoor,,,,20,3,indoor,any,home,,,25,80,20,2026-10-21 20:00,2026-10-21 20:00,,,0,,SOUVENIRS
+Obligatoire,Block,Family visit,Visite familiale,social|family,midday,12:00,60,120,7,mixed,any,family,,,80,100,100,2026-10-20 12:00,2026-10-20 12:00,,sat|sun,0,,
+Agréable,Mini,Short Breathing exercise,Court · Exer respiration,breathing|calm|indoor|filler,any,,,5,0.08,indoor,home,,,45,75,0,,,0,,,SOUFFLE_CALME
+Utile,Mini,Short Stretching,Court · Étirements,exercise|flexibility|indoor|filler,any,,,10,0.15,indoor,home,,,55,70,0,,,0,,,EXERCICE
+Utile,Mini,Glass of water,Verre d'eau,hydration|routine|filler,any,,,2,0.02,indoor,home,,,80,50,0,,,0,,,
+Agréable,Mini,Short Listen MP3,Court · Écouter MP3,music|relax|indoor|filler,any,,,20,0.3,indoor,home,,,10,80,0,,,0,,,MUSIQUE
+Agréable,Mini,Short radio,Court · Radio,music|relax|indoor|filler,any,,,20,0.3,indoor,home,,,20,85,0,,,0,,,MUSIQUE
+Agréable,Mini,Short Photo album,Court · Album photo,memory|emotional|indoor|filler,any,,,20,0.3,indoor,home,,,25,80,20,,,0,,,SOUVENIRS
+Agréable,Mini,Short Crossword,Court · Mots croisés,cognition|relax|indoor|filler,any,,,20,0.3,indoor,home,,,30,75,0,,,0,,,VOCABULAIRE
+Agréable,Mini,Short Coffee on balcony,Court · Café au balcon,relax|outdoor|quiet|filler,any,,,15,0.2,outdoor,balcony,Crossword,,20,85,0,,,0,,,
+Agréable,Mini,Look at birds,Regarder les oiseaux,garden|nature|quiet|filler,any,,,10,0.15,outdoor,balcony,Crossword,,25,70,0,,,0,,,
+Utile,Mini,Postman game,Jeu du facteur,cognition|mental|indoor|game,morning|afternoon,,,10,2,indoor,any,home,,,65,80,0,,,0,,POSTE
