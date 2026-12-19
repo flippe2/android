@@ -273,7 +273,6 @@ async function initApp() {
     barreTest.querySelectorAll('button').forEach(btn => {
         attachFlash(btn, () => ctx.pushInput(btn.dataset.cmd));
     });
-
     // --- Bouton principal PARLER (STT) ---
     function setVisuelEcoute(actif) {
         etat.ecouteActive = actif;
@@ -281,3 +280,144 @@ async function initApp() {
             appShell.classList.add('mode-ecoute');
             btnParler.classList.add('pulsing');
             iconeParler.textContent = '〰️';
+            texteParler.textContent = 'ÉCOUTE...';
+        } else {
+            appShell.classList.remove('mode-ecoute');
+            btnParler.classList.remove('pulsing');
+            iconeParler.textContent = '🎤';
+            texteParler.textContent = 'PARLER';
+        }
+    }
+
+    btnParler.addEventListener('pointerdown', async (e) => {
+        e.preventDefault();
+        audio.unlockAudio();
+
+        if (etat.ecouteActive) {
+            audio.stop();
+            setVisuelEcoute(false);
+            return;
+        }
+
+        audio.stop(); // Coupe le TTS si Elvy était en train de parler
+        audio.beep('high', 0.12, 0.3);
+        setVisuelEcoute(true);
+
+        const texteDit = await audio.listenOnce({ timeout: 15000 });
+        setVisuelEcoute(false);
+
+        if (texteDit) {
+            statutBox.textContent = `🎤 « ${texteDit} »`;
+            ctx.pushInput(texteDit);
+        }
+    });
+
+    // --- Écran 2 : Contacts & Appels ---
+    const listeContactsEl = document.getElementById('liste-contacts');
+    for (const c of CONTACTS) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-contact';
+        btn.style.backgroundColor = c.couleur;
+        btn.innerHTML = `<span>${c.ico}</span><span>${c.nom}</span>`;
+        attachFlash(btn, () => {
+            fermerEcranAppel(`📞 Appel vers ${c.nom}...`);
+            if (c.tel) window.location.href = `tel:${c.tel}`;
+        });
+        listeContactsEl.appendChild(btn);
+    }
+
+    function ouvrirEcranAppel() {
+        etat.ecranAppel = true;
+        audio.stop();
+        setVisuelEcoute(false);
+        appShell.classList.add('mode-ecoute');
+        ecranPrincipal.classList.add('hidden');
+        ecranAppels.classList.remove('hidden');
+    }
+
+    function fermerEcranAppel(message = "Retour à l'accueil") {
+        etat.ecranAppel = false;
+        ecranAppels.classList.add('hidden');
+        ecranPrincipal.classList.remove('hidden');
+        appShell.classList.remove('mode-ecoute');
+        statutBox.textContent = message;
+    }
+
+    attachFlash(document.getElementById('btn-appel-nav'), ouvrirEcranAppel);
+    attachFlash(document.getElementById('btn-annuler-appel'), () => fermerEcranAppel('Appel annulé.'));
+
+    // --- Boucle principale du moteur ---
+    const userName = cfg.user?.first_name || 'Philippe';
+    await majDashboard();
+    statutBox.textContent = `Bonjour ${userName}. Elvy est prêt.`;
+
+    // Actualise l'horloge toutes les 30 secondes
+    setInterval(majDashboard, 30000);
+
+    while (true) {
+        await majDashboard();
+
+        // 1. Dialogues planifiés
+        modeBoutonsOuiNon();
+        if (await sched.checkDialogue(ctx)) {
+            sched.saveAll();
+            continue;
+        }
+
+        // 2. Tick Scheduler
+        const proposals = await sched.tick(ctx);
+        sched.saveAll();
+
+        if (proposals.length > 0 && proposals[0].is_firing) {
+            const fired = proposals[0].activities;
+            modeBoutonsOuiNon();
+            await ctx.say(`${userName}, c'est l'heure : ` + fired.map(a => a.name).join(', ') + '\nFait ?');
+            const rep = await ctx.ask();
+            if (rep.toLowerCase() !== 'n' && rep.toLowerCase() !== 'non') {
+                for (const a of fired) {
+                    sched.logEvent(a.name, 'accepted', null, a.tags);
+                }
+            }
+            sched.saveAll();
+            continue;
+        }
+
+        // 3. Affichage des choix avec mots-clés
+        const choixInfos = modeBoutonsChoix(proposals);
+
+        while (true) {
+            const raw = (await ctx.ask()).trim();
+            if (!raw) continue;
+
+            let cmd = CMD_ALIASES[raw.toLowerCase()] || raw.toLowerCase();
+
+            // Si l'utilisateur dit un mot-clé (ex: "oiseaux" ou "pâtisserie"), convertit en "1", "2" ou "3"
+            if (proposals.length > 0 && !/^\d+$/.test(cmd)) {
+                const idxTrouve = trouverChoixParMotCle(raw, choixInfos);
+                if (idxTrouve) cmd = idxTrouve;
+            }
+
+            if (cmd === 't') { clock.advanceHours(1); break; }
+            if (cmd === 'm') { clock.jumpToMorning(7); break; }
+            if (cmd === 'd') { clock.advanceHours(24); break; }
+            if (cmd === 'r') { clock.reset(); break; }
+
+            if (proposals.length > 0 && /^\d+$/.test(cmd)) {
+                const idx = parseInt(cmd, 10);
+                if (idx >= 1 && idx <= proposals.length) {
+                    const durH = await sched.acceptProposal(proposals[idx - 1], ctx);
+                    clock.advanceHours(durH);
+                    sched.saveAll();
+                    break;
+                }
+            }
+
+            // 4. Question libre à Elvy (AIBrain)
+            const heureStr = `${String(clock.now().getHours()).padStart(2, '0')}h${String(clock.now().getMinutes()).padStart(2, '0')}`;
+            const answer = await brain.askQuestion(raw, { heure: heureStr });
+            await ctx.say(answer);
+        }
+    }
+}
+
+initApp();
