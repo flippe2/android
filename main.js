@@ -98,9 +98,8 @@ class GuiBridgeContext extends PluginContext {
         return new Promise((resolve) => {
             this._resolveInput = (val) => {
                 console.log(`[UI] ✅ Réponse reçue par le moteur : "${val}"`);
-                const fn = this._resolveInput;
                 this._resolveInput = null;
-                fn(val);
+                resolve(val);
             };
         });
     }
