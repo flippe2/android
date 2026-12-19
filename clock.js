@@ -1,7 +1,7 @@
 // clock.js — Horloge centralisée supportant le temps réel et le mode simulation (offset)
 
 export class AssistantClock {
-    constructor({ mode = 'demo', quietHours = [22, 7] } = {}) {
+    constructor({ mode = 'demo', quietHours = new Array(22, 7) } = {}) {
         this.mode = mode; // "demo" | "realtime"
         this.quietHours = [...quietHours];
         this.offsetHours = 0.0;
