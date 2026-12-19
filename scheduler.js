@@ -274,7 +274,8 @@ export class SchedulerEngine {
             const tw = (act.time_window || 'any').trim().toLowerCase();
             if (tw && tw !== 'any') {
                 const inWindow = tw.split('|').some(p => {
-                    const [start, end] = TIME_WINDOWS[p.trim()] ||;
+                    const [start, end] = TIME_WINDOWS[p.trim()] || new Array(0, 24);
+
                     return currentHour >= start && currentHour < end;
                 });
                 if (!inWindow) continue;
