@@ -1,0 +1,21 @@
+actif,nom,type,position,groupe,cote,series,reps,tempo_conc,tempo_excent,duree_tenue,repos,transition,jours,ordre,progression,charge,unite_charge,augmentation_charge,augmentation_apres_seances,bpm,notes,
+oui,Bras derrière la tête,repetition,debout,épaules,G puis D,2,8,2,2,,5,0,tous,fixe,,,,,,10,Bras tendu avec puis plié derrière la tête,bouteille eau 1.5 L
+oui,Moulin d'un bras,repetition,debout,épaules,G puis D,2,8,2,2,,5,0,tous,fixe,,,,,,20,Faire un bras puis l'autre, amplitude confortable
+oui,Cercles de la tête,repetition,debout,mobilité cervicale,alternance,1,4,3,3,,5,0,tous,fixe,,,,,,10,Petits cercles seulement, sans forcer la nuque
+oui,Moulin des bras en sens opposé,repetition,debout,épaules,G puis D,2,8,2,2,,5,0,tous,fixe,,,,,,20,Sens inverse de l'exercice précédent,
+oui,Rotation verticale des épaules,repetition,debout,épaules,aucun,2,8,2,2,,5,0,tous,fixe,,,,,,15,Regarder en arrière sans forcer la nuque,
+oui,Inclinaison gauche-droite,repetition,debout,tronc,alternance,2,8,2,2,,5,0,tous,fixe,,,,,,15,Alterner gauche et droite,
+oui,Penché en avant ou main vers cheville opposée,repetition,debout,tronc,alternance,2,6,3,3,,5,0,tous,fixe,,,,,,10,Choisir la variante adaptée, sans forcer
+oui,Dos rond / dos cambré,repetition,à quatre pattes,dos,alternance,2,8,3,3,,5,15,tous,fixe,,,,,,40,Prévoir 45 secondes pour passer debout à quatre pattes,
+oui,Superman bras-jambe opposés,repetition,à quatre pattes,dos et fessiers,alternance,2,6,2,3,,5,0,tous,fixe,,,,,,40,Alterner les diagonales, privilégier la stabilité
+oui,Posture de l'enfant,etirement,à quatre pattes puis assis sur les talons,dos et épaules,aucun,1,4,,,20,5,0,tous,fixe,,,,,,,Avancer les bras au sol, sans douleur
+oui,Genou vers poitrine en position 4,etirement,sur le dos,fessiers,G puis D,1,4,,,15,5,15,tous,fixe,,,,,,,Cheville sur la cuisse opposée, tirer doucement derrière la cuisse
+oui,Pont bassin,repetition,sur le dos,fessiers,aucun,2,10,2,3,,5,0,tous,fixe,,,,,,45,Lever le bassin sans douleur,
+oui,Pont bassin avec une jambe tendue,repetition,sur le dos,fessiers,G puis D,2,5,2,3,,5,0,tous,fixe,,,,,,35,Variante plus exigeante, seulement si maîtrisée
+oui,Extension de jambe allongé,repetition,sur le dos,jambes,G puis D,2,8,2,3,,5,0,tous,fixe,,,,,,45,Tendre une jambe puis l'autre selon l'exercice validé,
+oui,Lever une jambe,repetition,sur le dos,jambes,G puis D,1,15,2,3,,5,0,tous,fixe,,,,,,45,Leve rune jambe puis l'autre à environ 60 degrés,
+oui,Descente marche escalier,repetition,debout,jambes,G puis D,2,10,2,3,,5,0,tous,fixe,,,,,,,"descendre environ une demi-marche, position transversale",
+oui,Étirement jambe après jogging,etirement,debout,ischio-jambiers,G puis D,1,,,,30,5,0,tous,fixe,,,,,,,Une jambe puis l'autre, sans rebond
+non,EXEMPLE - exercice optionnel jours pairs,repetition,debout,exemple,aucun,1,8,2,2,,10,0,pairs,fixe,ajouter 1 rep après 4 séances,,kg,,4,50,Ligne modèle désactivée, mettre actif=oui pour l'inclure
+non,Push-ups semi-incluné,repetition,debout,,,,,,,,,,,,,,,,,,,
+non,squats,repetition,debout,,,,,,,,,,,,,,,,,,,
