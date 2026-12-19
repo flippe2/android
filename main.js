@@ -93,24 +93,23 @@ class GuiBridgeContext extends PluginContext {
         await super.say(text, opts);
     }
 
-    /** Attend soit un clic sur un bouton tactile, soit une phrase vocale */
     ask() {
+        console.log('[UI] ⏳ En attente de réponse utilisateur (bouton ou voix)...');
         return new Promise((resolve) => {
             this._resolveInput = (val) => {
-                if (this._resolveInput) {
-                    const fn = this._resolveInput;
-                    this._resolveInput = null;
-                    fn(val);
-                }
+                console.log(`[UI] ✅ Réponse reçue par le moteur : "${val}"`);
+                const fn = this._resolveInput;
+                this._resolveInput = null;
+                fn(val);
             };
         });
     }
 
     pushInput(value) {
+        console.log(`[UI] Bouton/Voix envoie : "${value}" (attente active = ${!!this._resolveInput})`);
         if (this._resolveInput) {
             this._resolveInput(value);
         } else {
-            // Si en attente d'interruption (pause/stop)
             const v = value.toLowerCase();
             if (['stop', 'pause', 'resume', 'next', 'repeat'].includes(v)) {
                 this.triggerInterrupt(v);
@@ -118,6 +117,7 @@ class GuiBridgeContext extends PluginContext {
         }
     }
 }
+
 
 // --- Démarrage de l'application ---
 async function initApp() {
@@ -173,7 +173,7 @@ async function initApp() {
 
     // Effet flash blanc sur les boutons tactiles
     function attachFlash(btn, callback) {
-        btn.addEventListener('pointerdown', (e) => {
+        btn.addEventListener('click', (e) => {
             e.preventDefault();
             audio.unlockAudio();
             audio.beep('tic', 0.08, 0.2);
