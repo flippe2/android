@@ -148,9 +148,6 @@ async function initApp() {
     await sched.init();
     console.log('[BOOT 4] Scheduler prêt');
 
-    const logicPlugin = createLogicPlugin();
-    console.log('[BOOT 5] LogicPlugin créé :', logicPlugin.name);
-
     // Références DOM
     const appShell = document.getElementById('app-shell');
     const ecranPrincipal = document.getElementById('ecran-principal');
