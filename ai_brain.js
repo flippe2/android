@@ -50,8 +50,12 @@ export class AIBrain {
         this.skills = {};
     }
 
-    /** Initialise le chargement asynchrone de facts.json et skills.json */
+    /** Initialise le chargement asynchrone de secrets.json, facts.json et skills.json */
     async init() {
+        const fileSecrets = await this._loadJson('secrets.json');
+        if (fileSecrets && Object.keys(fileSecrets).length > 0) {
+            this.saveSecrets(fileSecrets);
+        }
         await this.reloadKnowledge();
     }
 
