@@ -1,0 +1,283 @@
+// main.js — Orchestration complète (UI tactile + Voix + Scheduler + IA)
+import { AssistantClock } from './clock.js';
+import { AIBrain } from './ai_brain.js';
+import { SchedulerEngine } from './scheduler.js';
+import { AudioIO } from './audio_io.js';
+import { PluginContext } from './context.js';
+
+const CMD_ALIASES = {
+    temps: 't', heure: 't', demain: 'd', matin: 'm',
+    reset: 'r', quitter: 'q', quitte: 'q', ignorer: 'i',
+    un: '1', deux: '2', trois: '3', quatre: '4', cinq: '5'
+};
+
+const WEATHER_ICONS = {
+    sunny: '☀️',
+    mostly_sunny: '🌤️',
+    partly_cloudy: '⛅',
+    overcast: '☁️',
+    fog: '🌫️',
+    light_rain: '🌦️',
+    heavy_rain: '⛈️',
+    snow: '❄️'
+};
+
+const CONTACTS = [
+    { nom: 'SOS / URGENCES', couleur: '#DC2626', ico: '🚨', tel: '144' },
+    { nom: 'Jean',           couleur: '#1D4ED8', ico: '👤', tel: '' },
+    { nom: 'Annette',        couleur: '#1D4ED8', ico: '👤', tel: '' },
+    { nom: 'Voisin Paul',    couleur: '#0369A1', ico: '🏠', tel: '' },
+    { nom: 'Voisine Marie',  couleur: '#0369A1', ico: '🏠', tel: '' },
+    { nom: 'Taxi',           couleur: '#B45309', ico: '🚕', tel: '' },
+    { nom: 'Médecin',        couleur: '#047857', ico: '🩺', tel: '' }
+];
+
+// --- Utilitaires de normalisation vocale ---
+function sansAccents(texte) {
+    return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}
+
+function extraireMotsSansAccent(texte) {
+    const stopWords = new Set(['le', 'la', 'les', 'de', 'du', 'des', 'un', 'une', 'au', 'aux', 'et', 'a', 'en', 'court']);
+    const mots = new Set();
+    for (const mot of sansAccents(texte).replace(/'/g, ' ').split(/\s+/)) {
+        const clean = mot.replace(/[^a-z]/g, '');
+        if (clean.length >= 3 && !stopWords.has(clean)) {
+            mots.add(clean);
+        }
+    }
+    return mots;
+}
+
+function nettoyerLabelActivite(aid) {
+    let nom = aid.split('@')[0].trim();
+    if (nom.includes('·')) {
+        nom = nom.split('·')[1].trim();
+    }
+    return nom;
+}
+
+function extraireMotsCles(proposals) {
+    return proposals.map((p, i) => {
+        const noms = (p.activity_ids || []).map(nettoyerLabelActivite);
+        const label = noms.join(' + ');
+        const mots = new Set();
+        for (const nom of noms) {
+            for (const m of extraireMotsSansAccent(nom)) mots.add(m);
+        }
+        return { index: String(i + 1), label, keywords: mots };
+    });
+}
+
+function trouverChoixParMotCle(raw, choixInfos) {
+    const motsDit = new Set(sansAccents(raw).replace(/'/g, ' ').split(/\s+/));
+    for (const c of choixInfos) {
+        if (sansAccents(raw).includes(sansAccents(c.label))) return c.index;
+        for (const kw of c.keywords) {
+            if (motsDit.has(kw)) return c.index;
+        }
+    }
+    return null;
+}
+
+// --- Pont GUI <-> Boucle Scheduler ---
+class GuiBridgeContext extends PluginContext {
+    constructor(uiCallbacks, options) {
+        super(options);
+        this.ui = uiCallbacks;
+        this._resolveInput = null;
+    }
+
+    async say(text, opts = {}) {
+        this.ui.setMessage(text);
+        await super.say(text, opts);
+    }
+
+    /** Attend soit un clic sur un bouton tactile, soit une phrase vocale */
+    ask() {
+        return new Promise((resolve) => {
+            this._resolveInput = (val) => {
+                if (this._resolveInput) {
+                    const fn = this._resolveInput;
+                    this._resolveInput = null;
+                    fn(val);
+                }
+            };
+        });
+    }
+
+    pushInput(value) {
+        if (this._resolveInput) {
+            this._resolveInput(value);
+        } else {
+            // Si en attente d'interruption (pause/stop)
+            const v = value.toLowerCase();
+            if (['stop', 'pause', 'resume', 'next', 'repeat'].includes(v)) {
+                this.triggerInterrupt(v);
+            }
+        }
+    }
+}
+
+// --- Démarrage de l'application ---
+async function initApp() {
+    const doTest = true; // Active la barre [t] +1h, [m]atin, [r]eset
+
+    // Chargement optionnel de scheduler_config.json
+    let cfg = {};
+    try {
+        const res = await fetch('./scheduler_config.json', { cache: 'no-cache' });
+        if (res.ok) cfg = await res.json();
+    } catch {}
+
+    const clock = new AssistantClock({
+        mode: doTest ? 'demo' : 'realtime',
+        quietHours: cfg.scheduler?.quiet_hours || [22, 7]
+    });
+
+    const brain = new AIBrain();
+    await brain.init();
+
+    const audio = new AudioIO({ enabled: true, lang: 'fr-FR' });
+    const sched = new SchedulerEngine({ clock, brain, config: cfg });
+    await sched.init();
+
+    // Références DOM
+    const appShell = document.getElementById('app-shell');
+    const ecranPrincipal = document.getElementById('ecran-principal');
+    const ecranAppels = document.getElementById('ecran-appels');
+    const heureTxt = document.getElementById('heure-txt');
+    const meteoIco = document.getElementById('meteo-ico');
+    const meteoTxt = document.getElementById('meteo-txt');
+    const statutBox = document.getElementById('statut-box');
+    const zoneReponses = document.getElementById('zone-reponses');
+    const btnParler = document.getElementById('btn-parler');
+    const iconeParler = document.getElementById('icone-parler');
+    const texteParler = document.getElementById('texte-parler');
+    const btnPause = document.getElementById('btn-pause');
+    const barreTest = document.getElementById('barre-test');
+
+    if (!doTest) barreTest.classList.add('hidden');
+
+    const etat = {
+        ecouteActive: false,
+        mediaEnCours: false,
+        enPause: false,
+        ecranAppel: false
+    };
+
+    const ctx = new GuiBridgeContext(
+        { setMessage: (txt) => { statutBox.textContent = txt; } },
+        { audio, brain, clock, state: sched.state, profile: sched.profile }
+    );
+
+    // Effet flash blanc sur les boutons tactiles
+    function attachFlash(btn, callback) {
+        btn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            audio.unlockAudio();
+            audio.beep('tic', 0.08, 0.2);
+            btn.classList.add('flash');
+            setTimeout(() => btn.classList.remove('flash'), 180);
+            callback();
+        });
+    }
+
+    // --- Mise à jour Dashboard ---
+    async function majDashboard() {
+        const now = clock.now();
+        const w = await sched.getWeather();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const dateStr = now.toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: 'short' });
+
+        heureTxt.textContent = `${hh}:${mm}`;
+        meteoIco.textContent = WEATHER_ICONS[w.condition] || '⛅';
+        meteoTxt.textContent = `${dateStr} - ${w.temp_c}°C`;
+    }
+
+    // --- Modes de boutons dynamiques ---
+    function modeBoutonsChoix(proposals) {
+        zoneReponses.innerHTML = '';
+        if (!proposals || proposals.length === 0) return [];
+
+        const choixInfos = extraireMotsCles(proposals);
+        for (const c of choixInfos) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-choix';
+            btn.textContent = `${c.index}. ${c.label}`;
+            attachFlash(btn, () => ctx.pushInput(c.index));
+            zoneReponses.appendChild(btn);
+        }
+        return choixInfos;
+    }
+
+    function modeBoutonsOuiNon() {
+        zoneReponses.innerHTML = '';
+        const row = document.createElement('div');
+        row.className = 'row-oui-non';
+
+        const btnOui = document.createElement('button');
+        btnOui.className = 'btn';
+        btnOui.style.backgroundColor = '#16A34A';
+        btnOui.innerHTML = '✔ OUI';
+        attachFlash(btnOui, () => ctx.pushInput('o'));
+
+        const btnNon = document.createElement('button');
+        btnNon.className = 'btn';
+        btnNon.style.backgroundColor = '#DC2626';
+        btnNon.innerHTML = '✖ NON';
+        attachFlash(btnNon, () => ctx.pushInput('n'));
+
+        row.append(btnOui, btnNon);
+        zoneReponses.appendChild(row);
+    }
+
+    // --- Réglages (-, +, Expliquer) ---
+    function actionPlusMoins(signe) {
+        if (etat.mediaEnCours) {
+            statutBox.textContent = `Volume ${signe} (dites 'vitesse' pour le débit)`;
+        } else {
+            statutBox.textContent = `Voulez-vous ${signe} fort le volume ou ${signe} vite la voix ?`;
+        }
+    }
+    attachFlash(document.getElementById('btn-moins'), () => actionPlusMoins('moins'));
+    attachFlash(document.getElementById('btn-plus'), () => actionPlusMoins('plus'));
+    attachFlash(document.getElementById('btn-expliquer'), () => ctx.pushInput('explique'));
+
+    // --- Flux (Pause/Continuer, Suivant, Stop) ---
+    btnPause.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.unlockAudio();
+        etat.enPause = !etat.enPause;
+        if (etat.enPause) {
+            btnPause.classList.add('active');
+            btnPause.innerHTML = '▶ Continuer';
+            appShell.classList.add('mode-pause');
+            ctx.triggerInterrupt('pause');
+        } else {
+            btnPause.classList.remove('active');
+            btnPause.innerHTML = '⏸ Pause';
+            appShell.classList.remove('mode-pause');
+            ctx.triggerInterrupt('resume');
+        }
+    });
+
+    attachFlash(document.getElementById('btn-suivant'), () => ctx.pushInput('suivant'));
+    attachFlash(document.getElementById('btn-stop'), () => {
+        audio.stop();
+        ctx.pushInput('stop');
+    });
+
+    // --- Barre de simulation ---
+    barreTest.querySelectorAll('button').forEach(btn => {
+        attachFlash(btn, () => ctx.pushInput(btn.dataset.cmd));
+    });
+
+    // --- Bouton principal PARLER (STT) ---
+    function setVisuelEcoute(actif) {
+        etat.ecouteActive = actif;
+        if (actif) {
+            appShell.classList.add('mode-ecoute');
+            btnParler.classList.add('pulsing');
+            iconeParler.textContent = '〰️';
