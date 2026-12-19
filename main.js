@@ -354,6 +354,33 @@ async function initApp() {
     await majDashboard();
     statutBox.textContent = `Bonjour ${userName}. Elvy est prêt.`;
 
+    // --- Enregistrement des plugins (1 seule fois au démarrage) ---
+    const logicPlugin = createLogicPlugin();
+    const plugins = {
+        [logicPlugin.name]: logicPlugin
+    };
+
+    function findPlugin(word) {
+        const w = (word || '').toLowerCase().trim();
+        for (const [name, p] of Object.entries(plugins)) {
+            if (w === name.toLowerCase() || (p.synonyms || new Array()).includes(w)) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    const WAKE_WORDS = ['elvi', 'elvy', 'helvy', 'elle vit', 'stp', "s'il te plaît"];
+    function extraireCommandePlugin(rawText) {
+        const clean = rawText.trim().replace(/^[,.;:!?]+|[,.;:!?]+$/g, '');
+        for (const prefix of WAKE_WORDS) {
+            const regex = new RegExp(`^${prefix}[,\\s]+(.+)$`, 'i');
+            const match = clean.match(regex);
+            if (match) return match[1].trim();
+        }
+        return null;
+    }
+
     // Actualise l'horloge toutes les 30 secondes
     setInterval(majDashboard, 30000);
 
@@ -413,6 +440,32 @@ async function initApp() {
                     sched.saveAll();
                     break;
                 }
+            }
+
+            // A. Plugin actif (session collante : LOGIC, quiz, jeu...)
+            if (ctx.activePlugin) {
+                const res = await ctx.activePlugin.handle(raw, null, ctx);
+                if (res && res.message) await ctx.say(res.message);
+                continue;
+            }
+
+            // B. Déclenchement par préfixe "Elvy / Elvi / STP" OU nom direct du plugin
+            const cmdPlugin = extraireCommandePlugin(raw);
+            const firstWord = raw.split(/\s+/);
+            const directPlugin = !cmdPlugin ? findPlugin(firstWord) : null;
+
+            if (cmdPlugin || directPlugin) {
+                const parts = (cmdPlugin || raw).split(/\s+/);
+                const plug = findPlugin(parts);
+                if (!plug) {
+                    await ctx.say(`Je ne connais pas ce jeu. Disponibles : ${Object.keys(plugins).join(', ')}`);
+                    continue;
+                }
+                const verb = parts || 'play';
+                const param = parts.slice(2).join(' ') || null;
+                const res = await plug.handle(verb, param, ctx);
+                if (res && res.message) await ctx.say(res.message);
+                continue;
             }
 
             // 4. Question libre à Elvy (AIBrain)
