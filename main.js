@@ -7,6 +7,7 @@ import { PluginContext } from './context.js';
 
 import { createPlugin as createLogicPlugin } from './plugin_logic.js';
 import { createPlugin as createPostePlugin } from './plugin_poste.js';
+import { createPlugin as createExcercicePlugin } from './plugin_exercice.js';
 
 const CMD_ALIASES = {
     temps: 't', heure: 't', demain: 'd', matin: 'm',
@@ -365,9 +366,11 @@ async function initApp() {
     // --- Enregistrement des plugins (1 seule fois au démarrage) ---
     const logicPlugin = createLogicPlugin();
     const postePlugin = createPostePlugin();
+    const exercicePlugin = createExercicePlugin();
     const plugins = {
         [logicPlugin.name]: logicPlugin,
-        [postePlugin.name]: postePlugin
+        [postePlugin.name]: postePlugin,
+        [exercicePlugin.name]: exercicePlugin
     };
 
     function findPlugin(word) {
