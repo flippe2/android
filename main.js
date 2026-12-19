@@ -372,7 +372,7 @@ async function initApp() {
         return null;
     }
 
-    const WAKE_WORDS = ['elvi', 'elvy', 'helvy', 'elle vit', 'stp', "s'il te plaît"];
+    const WAKE_WORDS = ['elvi', 'elvy', 'elvis', 'helvy', 'elle vit', 'stp', "s'il te plaît"];
     function extraireCommandePlugin(rawText) {
         const clean = rawText.trim().replace(/^[,.;:!?]+|[,.;:!?]+$/g, '');
         for (const prefix of WAKE_WORDS) {
