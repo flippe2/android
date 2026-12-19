@@ -3,13 +3,13 @@ import { AssistantClock } from './clock.js';
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']; // getDay() : 0 = Dimanche en JS
 const TIME_WINDOWS = {
-    early:,
-    morning:,
-    midday:,
-    afternoon:,
-    evening:,
-    day:,
-    any: [0, 24]
+    early:     new Array(6, 9),
+    morning:   new Array(6, 12),
+    midday:    new Array(11, 14),
+    afternoon: new Array(14, 18),
+    evening:   new Array(18, 22),
+    day:       new Array(8, 20),
+    any:       new Array(0, 24)
 };
 
 const WMO_MAP = {
