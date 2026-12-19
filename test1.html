@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Drum-Pad & Exercice</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 12px;
+            background-color: rgb(26, 26, 38); /* (0.1, 0.1, 0.15) */
+            color: white;
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            gap: 12px;
+        }
+        #status-label {
+            height: 12%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: clamp(18px, 3.5vw, 26px);
+            padding: 0 10px;
+        }
+        .grid-pads {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 14px;
+            padding: 8px;
+        }
+        .pad {
+            border: none;
+            border-radius: 12px;
+            font-size: clamp(22px, 4vw, 32px);
+            font-weight: bold;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+            transition: transform 0.05s, background-color 0.08s;
+        }
+        .pad:active {
+            transform: scale(0.97);
+        }
+        .pad.yellow-text {
+            color: #1A1A1A;
+            text-shadow: none;
+        }
+        .pad.flash {
+            background-color: #FFFFFF !important;
+            color: #000000 !important;
+            transform: scale(0.98);
+        }
+        #btn-ex {
+            height: 12%;
+            background-color: rgb(140, 140, 140);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: clamp(18px, 3vw, 24px);
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #btn-ex:active {
+            background-color: rgb(110, 110, 110);
+        }
+        .success { color: #33cc55; font-weight: bold; }
+        .fail { color: #ee4444; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="status-label">Mode libre — appuie sur les pads</div>
+
+    <div class="grid-pads" id="grid"></div>
+
+    <button id="btn-ex">▶ Démarrer l'exercice</button>
+
+    <script>
+        // ============================================================
+        // CONSTANTES (identiques au script Python)
+        // ============================================================
+        const EXERCISE_ENABLED = true;
+        const REPS_PER_LEVEL = 3;
+        const PAUSE_SUCCESS = 2800; // ms
+        const PAUSE_FAIL = 2200;    // ms
+        const PAUSE_START = 1200;   // ms
+
+        const PADS_CONFIG = [
+            { color: '#E53935', file: 'mixkit-deep-dark-horror-drum-557.wav', label: 'Grosse caisse', key: 'a', synthType: 'kick' },
+            { color: '#43A047', file: 'mixkit-metal-hit-drum-sound-550.wav',  label: 'Caisse claire', key: 's', synthType: 'snare' },
+            { color: '#1E88E5', file: 'mixkit-hand-tribal-drum-562.wav',      label: 'Gong',          key: 'd', synthType: 'gong' },
+            { color: '#FDD835', file: 'mixkit-drum-deep-impact-563.wav',      label: 'Clac',          key: 'f', synthType: 'clac', darkText: true }
+        ];
+
+        // --- État de l'application
+        let pattern = [];
+        let patternIndex = 0;
+        let userInput = [];
+        let patternLength = 2;
+        const maxLength = 8;
+        let score = 0;
+        let repsDone = 0;
+        let state = 'idle'; // idle | playing | waiting | feedback
+        let timers = [];
+        const padElements = {};
+        const audioBuffers = {};
+
+        const statusLabel = document.getElementById('status-label');
+        const grid = document.getElementById('grid');
+        const btnEx = document.getElementById('btn-ex');
+
+        if (!EXERCISE_ENABLED) btnEx.style.display = 'none';
+
+        // --- Initialisation Audio (Fichiers WAV + Fallback Synthé Web Audio)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        PADS_CONFIG.forEach(cfg => {
+            const audio = new Audio(cfg.file);
+            audio.preload = 'auto';
+            audio.addEventListener('canplaythrough', () => {
+                audioBuffers[cfg.key] = audio;
+            });
+        });
+
+        function playSynthFallback(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'kick') {
+                osc.frequency.setValueAtTime(140, now);
+                osc.frequency.exponentialRampToValueAtTime(35, now + 0.35);
+                gain.gain.setValueAtTime(1, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                osc.start(now); osc.stop(now + 0.35);
+            } else if (type === 'snare') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(80, now + 0.18);
+                gain.gain.setValueAtTime(0.8, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                osc.start(now); osc.stop(now + 0.18);
+            } else if (type === 'gong') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(320, now);
+                gain.gain.setValueAtTime(0.7, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.6);
+                osc.start(now); osc.stop(now + 0.6);
+            } else {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(650, now);
+                gain.gain.setValueAtTime(0.4, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.start(now); osc.stop(now + 0.08);
+            }
+        }
+
+        function playSound(key) {
+            const cfg = PADS_CONFIG.find(p => p.key === key);
+            if (audioBuffers[key]) {
+                audioBuffers[key].currentTime = 0;
+                audioBuffers[key].play().catch(() => playSynthFallback(cfg.synthType));
+            } else if (cfg) {
+                playSynthFallback(cfg.synthType);
+            }
+        }
+
+        // --- Création des 4 pads
+        PADS_CONFIG.forEach(cfg => {
+            const btn = document.createElement('button');
+            btn.className = 'pad' + (cfg.darkText ? ' yellow-text' : '');
+            btn.style.backgroundColor = cfg.color;
+            btn.innerHTML = `${cfg.label}<br><span style="font-size:0.75em; opacity:0.85">[${cfg.key.toUpperCase()}]</span>`;
+
+            // pointerdown réagit instantanément au toucher et au clic souris
+            btn.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                triggerPad(cfg.key, false);
+            });
+
+            grid.appendChild(btn);
+            padElements[cfg.key] = btn;
+        });
+
+        function flashPad(key) {
+            const btn = padElements[key];
+            if (!btn) return;
+            btn.classList.add('flash');
+            setTimeout(() => btn.classList.remove('flash'), 280);
+        }
+
+        function triggerPad(key, isAutoPlay) {
+            playSound(key);
+            if (isAutoPlay) {
+                flashPad(key);
+            } else {
+                onPadTap(key);
+            }
+        }
+
+        // --- Clavier PC (touches A, S, D, F)
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            const k = e.key.toLowerCase();
+            if (['a', 's', 'd', 'f'].includes(k)) {
+                flashPad(k);
+                triggerPad(k, false);
+            }
+        });
+
+        // --- Gestion des timers (pour pouvoir annuler proprement si on clique Arrêter)
+        function schedule(fn, delayMs) {
+            const id = setTimeout(fn, delayMs);
+            timers.push(id);
+        }
+
+        function clearAllTimers() {
+            timers.forEach(id => clearTimeout(id));
+            timers = [];
+        }
+
+        // --- Logique de l'exercice
+        btnEx.addEventListener('click', () => {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            if (state === 'idle') {
+                startExercise();
+            } else {
+                stopExercise();
+            }
+        });
+
+        function startExercise() {
+            clearAllTimers();
+            score = 0;
+            patternLength = 2;
+            repsDone = 0;
+            state = 'playing';
+            btnEx.textContent = "■ Arrêter l'exercice";
+            statusLabel.innerHTML = "<b>Exercice</b> &nbsp;· écoute le motif puis reproduis-le";
+            schedule(newPattern, PAUSE_START);
+        }
+
+        function stopExercise() {
+            clearAllTimers();
+            state = 'idle';
+            pattern = [];
+            userInput = [];
+            btnEx.textContent = "▶ Démarrer l'exercice";
+            statusLabel.textContent = "Mode libre — appuie sur les pads";
+        }
+        function newPattern() {
+            if (state === 'idle') return;
+            const keys = ['a', 's', 'd', 'f'];
+            pattern = Array.from({ length: patternLength }, () => keys[Math.floor(Math.random() * keys.length)]);
+            patternIndex = 0;
+            userInput = [];
+            state = 'playing';
+            statusLabel.innerHTML = `<b>Niveau ${patternLength}</b> (${repsDone + 1}/${REPS_PER_LEVEL}) · écoute bien...`;
+            schedule(playStep, 600);
+        }
+
+        function playStep() {
+            if (state !== 'playing') return;
+            if (patternIndex >= pattern.length) {
+                state = 'waiting';
+                userInput = [];
+                statusLabel.innerHTML = `<b>Niveau ${patternLength}</b> · À toi !`;
+                return;
+            }
+            const key = pattern[patternIndex];
+            triggerPad(key, true);
+            patternIndex++;
+            schedule(playStep, 550);
+        }
+
+        function onPadTap(key) {
+            if (!EXERCISE_ENABLED || state !== 'waiting') return;
+            userInput.push(key);
+            const idx = userInput.length - 1;
+
+            if (userInput[idx] !== pattern[idx]) {
+                fail();
+                return;
+            }
+            if (userInput.length === pattern.length) {
+                success();
+            }
+        }
+
+        function success() {
+            state = 'feedback';
+            score++;
+            repsDone++;
+
+            if (repsDone >= REPS_PER_LEVEL) {
+                statusLabel.innerHTML = `<span class="success">✓ Niveau ${patternLength} terminé !</span> &nbsp;Score : ${score}`;
+                patternLength = Math.min(patternLength + 1, maxLength);
+                repsDone = 0;
+                schedule(newPattern, PAUSE_SUCCESS + 1000);
+            } else {
+                const restant = REPS_PER_LEVEL - repsDone;
+                statusLabel.innerHTML = `<span class="success">✓ Bravo !</span> &nbsp;Encore ${restant} · Score : ${score}`;
+                schedule(newPattern, PAUSE_SUCCESS);
+            }
+        }
+
+        function fail() {
+            state = 'feedback';
+            statusLabel.innerHTML = `<span class="fail">✗ Raté</span> &nbsp;· on réécoute...`;
+            schedule(replaySame, PAUSE_FAIL);
+        }
+
+        function replaySame() {
+            if (state === 'idle') return;
+            userInput = [];
+            patternIndex = 0;
+            state = 'playing';
+            statusLabel.innerHTML = `<b>Niveau ${patternLength}</b> · écoute bien...`;
+            schedule(playStep, 600);
+        }
+    </script>
+</body>
+</html>
+
