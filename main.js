@@ -126,6 +126,7 @@ async function initApp() {
 
     console.log('[BOOT 1] Début initApp');  
 
+    // Chargement optionnel de scheduler_config.json
     let cfg = {};
     try {
         const res = await fetch('./scheduler_config.json', { cache: 'no-cache' });
@@ -135,7 +136,7 @@ async function initApp() {
 
     const clock = new AssistantClock({
         mode: doTest ? 'demo' : 'realtime',
-        quietHours: cfg.scheduler?.quiet_hours || [22, 7]
+        quietHours: cfg.scheduler?.quiet_hours || new Array(22, 7)
     });
 
     const brain = new AIBrain();
@@ -149,25 +150,6 @@ async function initApp() {
 
     const logicPlugin = createLogicPlugin();
     console.log('[BOOT 5] LogicPlugin créé :', logicPlugin.name);
-
-    // Chargement optionnel de scheduler_config.json
-    // let cfg = {};
-    try {
-        const res = await fetch('./scheduler_config.json', { cache: 'no-cache' });
-        if (res.ok) cfg = await res.json();
-    } catch {}
-
-    const clock = new AssistantClock({
-        mode: doTest ? 'demo' : 'realtime',
-        quietHours: cfg.scheduler?.quiet_hours || [22, 7]
-    });
-
-    const brain = new AIBrain();
-    await brain.init();
-
-    const audio = new AudioIO({ enabled: true, lang: 'fr-FR' });
-    const sched = new SchedulerEngine({ clock, brain, config: cfg });
-    await sched.init();
 
     // Références DOM
     const appShell = document.getElementById('app-shell');
