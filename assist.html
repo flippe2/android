@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Elvy - Assistant Senior</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            margin: 0;
+            background-color: #090D16;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+        }
+        /* Conteneur principal : plein écran sur mobile, format téléphone 390px max sur PC */
+        #app-shell {
+            width: 100%;
+            max-width: 430px;
+            height: 100%;
+            background-color: #1E3A8A;
+            color: white;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.25s;
+        }
+        #app-shell.mode-ecoute { background-color: #0F172A; }
+        #app-shell.mode-pause  { background-color: #334155; }
+
+        .screen {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            gap: 10px;
+            height: 100%;
+        }
+        .hidden { display: none !important; }
+
+        /* --- DASHBOARD HAUT --- */
+        .dashboard {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #3B82F6;
+        }
+        #heure-txt {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+        .meteo-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 15px;
+            color: #BFDBFE;
+            margin-top: 2px;
+        }
+        #meteo-ico { font-size: 20px; }
+
+        /* --- BOUTONS GÉNÉRIQUES --- */
+        button.btn {
+            border: none;
+            border-radius: 14px;
+            font-weight: 700;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 12px;
+            text-align: center;
+            transition: transform 0.06s, background-color 0.12s, color 0.12s;
+        }
+        button.btn:active { transform: scale(0.97); }
+        button.btn.flash {
+            background-color: #FFFFFF !important;
+            color: #0F172A !important;
+        }
+
+        #btn-appel-nav {
+            background-color: #DC2626;
+            height: 54px;
+            font-size: 18px;
+            padding: 0 16px;
+        }
+
+        /* --- ZONE CENTRALE STATUT --- */
+        #statut-box {
+            flex: 2;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 21px;
+            font-weight: 700;
+            line-height: 1.3;
+            padding: 6px;
+            overflow-y: auto;
+        }
+
+        /* --- ZONE RÉPONSES DYNAMIQUES (1-2-3 ou OUI/NON) --- */
+        #zone-reponses {
+            flex: 1.4;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .row-oui-non {
+            display: flex;
+            flex: 1;
+            gap: 10px;
+        }
+        .row-oui-non .btn { flex: 1; font-size: 22px; }
+        .btn-choix {
+            flex: 1;
+            background-color: #16A34A;
+            font-size: 18px;
+        }
+
+        /* --- LIGNES FIXES --- */
+        .row-flex {
+            display: flex;
+            flex: 1;
+            gap: 10px;
+        }
+        .btn-slate  { background-color: #334155; font-size: 24px; flex: 1; }
+        .btn-info   { background-color: #0284C7; font-size: 19px; flex: 2; }
+        .btn-pause  { background-color: #CBD5E1; color: #0F172A !important; font-size: 18px; flex: 1; }
+        .btn-pause.active { background-color: #16A34A; color: white !important; }
+        .btn-next   { background-color: #2563EB; font-size: 20px; flex: 1; }
+        .btn-stop   { background-color: #DC2626; font-size: 21px; flex: 1; }
+
+        /* --- BOUTON PRINCIPAL : PARLER --- */
+        #btn-parler {
+            flex: 2;
+            background-color: #FACC15;
+            color: #0F172A;
+            border: 3px solid #0F172A;
+            border-radius: 22px;
+            font-size: 26px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+        @keyframes pulse-mic {
+            0%, 100% { transform: scale(0.97); background-color: #EAB308; }
+            50%      { transform: scale(1.03); background-color: #FEF08A; }
+        }
+        #btn-parler.pulsing {
+            animation: pulse-mic 1.2s infinite ease-in-out;
+        }
+
+        /* --- BARRE DE SIMULATION --- */
+        #barre-test {
+            display: flex;
+            gap: 6px;
+            height: 38px;
+        }
+        #barre-test .btn {
+            flex: 1;
+            background-color: #475569;
+            font-size: 14px;
+            border-radius: 10px;
+        }
+
+        /* --- ÉCRAN 2 : APPELS --- */
+        #btn-annuler-appel {
+            height: 72px;
+            background-color: #CBD5E1;
+            color: #0F172A;
+            font-size: 24px;
+        }
+        #liste-contacts {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            overflow-y: auto;
+        }
+        .btn-contact {
+            min-height: 64px;
+            font-size: 22px;
+            justify-content: flex-start;
+            padding-left: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-shell">
+    <!-- ==================== ÉCRAN PRINCIPAL ==================== -->
+    <div id="ecran-principal" class="screen">
+        <!-- Dashboard -->
+        <div class="dashboard">
+            <div>
+                <div id="heure-txt">--:--</div>
+                <div class="meteo-row">
+                    <span id="meteo-ico">⛅</span>
+                    <span id="meteo-txt">--°C</span>
+                </div>
+            </div>
+            <button id="btn-appel-nav" class="btn">📞 APPEL</button>
+        </div>
+
+        <!-- Zone centrale statut -->
+        <div id="statut-box">Démarrage d'Elvy...</div>
+
+        <!-- Boutons dynamiques (1-2-3 ou OUI/NON) -->
+        <div id="zone-reponses"></div>
+
+        <!-- Réglages (-, +, Expliquer) -->
+        <div class="row-flex">
+            <button id="btn-moins" class="btn btn-slate">➖</button>
+            <button id="btn-plus" class="btn btn-slate">➕</button>
+            <button id="btn-expliquer" class="btn btn-info">❓ Expliquer</button>
+        </div>
+
+        <!-- Flux (Pause, Suivant) -->
+        <div class="row-flex">
+            <button id="btn-pause" class="btn btn-pause">⏸ Pause</button>
+            <button id="btn-suivant" class="btn btn-next">⏭ Suivant</button>
+        </div>
+
+        <!-- Stop -->
+        <div class="row-flex">
+            <button id="btn-stop" class="btn btn-stop">⏹ Stop</button>
+        </div>
+
+        <!-- Bouton principal PARLER -->
+        <button id="btn-parler">
+            <span id="icone-parler" style="font-size:32px">🎤</span>
+            <span id="texte-parler">PARLER</span>
+        </button>
+
+        <!-- Barre de simulation -->
+        <div id="barre-test">
+            <button class="btn" data-cmd="t">[t] +1h</button>
+            <button class="btn" data-cmd="m">[m]atin</button>
+            <button class="btn" data-cmd="r">[r]eset</button>
+        </div>
+    </div>
+
+    <!-- ==================== ÉCRAN 2 : LISTE D'APPELS ==================== -->
+    <div id="ecran-appels" class="screen hidden">
+        <button id="btn-annuler-appel" class="btn">✖ ANNULER</button>
+        <div style="text-align:center; font-size:21px; font-weight:bold;">Qui souhaitez-vous appeler ?</div>
+        <div id="liste-contacts"></div>
+    </div>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
