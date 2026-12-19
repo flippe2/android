@@ -176,10 +176,11 @@ export class BasePlugin {
         v = this.aliases[v] || v;
 
         // Permet aux plugins en session (quiz, jeu, téléphone) de capter une réponse directe
-        if (ctx.activePlugin === this && typeof this.onSessionInput === 'function') {
+        const sessionFn = this.onSessionInput || this.on_session_input;
+        if (ctx.activePlugin === this && typeof sessionFn === 'function') {
             if (!this.capabilities.includes(v)) {
                 const rawInput = param ? `${verb} ${param}`.trim() : (verb || '');
-                return await this.onSessionInput(rawInput, ctx);
+                return await sessionFn.call(this, rawInput, ctx);
             }
         }
 
