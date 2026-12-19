@@ -449,19 +449,19 @@ async function initApp() {
                 continue;
             }
 
-            // B. Déclenchement par préfixe "Elvy / Elvi / STP" OU nom direct du plugin
+             // B. Déclenchement par préfixe "Elvy / Elvi / STP" OU nom direct du plugin
             const cmdPlugin = extraireCommandePlugin(raw);
-            const firstWord = raw.split(/\s+/);
+            const firstWord = raw.split(/\s+/).at(0);
             const directPlugin = !cmdPlugin ? findPlugin(firstWord) : null;
 
             if (cmdPlugin || directPlugin) {
                 const parts = (cmdPlugin || raw).split(/\s+/);
-                const plug = findPlugin(parts);
+                const plug = findPlugin(parts.at(0));
                 if (!plug) {
                     await ctx.say(`Je ne connais pas ce jeu. Disponibles : ${Object.keys(plugins).join(', ')}`);
                     continue;
                 }
-                const verb = parts || 'play';
+                const verb = parts.at(1) || 'play';
                 const param = parts.slice(2).join(' ') || null;
                 const res = await plug.handle(verb, param, ctx);
                 if (res && res.message) await ctx.say(res.message);
