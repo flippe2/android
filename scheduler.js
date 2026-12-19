@@ -11,6 +11,7 @@ const TIME_WINDOWS = {
     day:,
     any: [0, 24]
 };
+
 const WMO_MAP = {
     0: 'sunny', 1: 'mostly_sunny', 2: 'partly_cloudy', 3: 'overcast',
     45: 'fog', 48: 'fog', 51: 'light_rain', 53: 'light_rain', 55: 'light_rain',
