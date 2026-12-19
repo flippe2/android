@@ -226,7 +226,7 @@ export class AIBrain {
     }
     async _callGeminiJson(systemPrompt, userText) {
         if (!this.geminiKey) throw new Error('gemini_api_key absente.');
-        const url = `https://googleapis.com{this.geminiModel}:generateContent?key=${this.geminiKey}`;
+        const url = `https://googleapis.com${this.geminiModel}:generateContent?key=${this.geminiKey}`;
         const payload = {
             contents: [{ parts: [{ text: userText }] }],
             systemInstruction: { parts: [{ text: systemPrompt }] },
