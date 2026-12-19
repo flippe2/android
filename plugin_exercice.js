@@ -124,7 +124,7 @@ export class ExercicePlugin extends BasePlugin {
                 const headerTxt = `Série ${serie} / ${series}  ·  ${reps} répétitions`;
 
                 // 1. Compte à rebours de préparation (3, 2, 1) -> Fond Jaune Ambré
-                for (const w of) {
+                 for (const w of new Array(3, 2, 1)) {
                     this._renderBoard(ctx, {
                         line1: headerTxt,
                         line2: sideLabel,
