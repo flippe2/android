@@ -244,22 +244,26 @@ async function initApp() {
     attachFlash(document.getElementById('btn-plus'), () => actionPlusMoins('plus'));
     attachFlash(document.getElementById('btn-expliquer'), () => ctx.pushInput('explique'));
 
-    // --- Flux (Pause/Continuer, Suivant, Stop) ---
-    btnPause.addEventListener('pointerdown', (e) => {
+   // --- Flux (Pause/Continuer, Suivant, Stop) ---
+    btnPause.addEventListener('click', (e) => {
         e.preventDefault();
         audio.unlockAudio();
+        audio.beep('tic', 0.08, 0.2);
+
         etat.enPause = !etat.enPause;
+        const action = etat.enPause ? 'pause' : 'resume';
+        console.log(`[UI] Bouton Pause/Continuer -> action="${action}"`);
+
         if (etat.enPause) {
             btnPause.classList.add('active');
             btnPause.innerHTML = '▶ Continuer';
             appShell.classList.add('mode-pause');
-            ctx.triggerInterrupt('pause');
         } else {
             btnPause.classList.remove('active');
             btnPause.innerHTML = '⏸ Pause';
             appShell.classList.remove('mode-pause');
-            ctx.triggerInterrupt('resume');
         }
+        ctx.pushInput(action);
     });
 
     attachFlash(document.getElementById('btn-suivant'), () => ctx.pushInput('suivant'));
