@@ -105,7 +105,16 @@ export class AudioIO {
      * Ex: const rep = await audio.listenOnce({ vocab: ['oui', 'non'], timeout: 15000 });
      */
     listenOnce({ vocab = null, timeout = 15000 } = {}) {
-        if (!this.available || this.ttsActive) return Promise.resolve('');
+        console.log(`[STT] Demande d'écoute (available=${this.available}, ttsActive=${this.ttsActive})`);
+
+        if (!this.available) {
+            console.warn('[STT] Reconnaissance vocale non supportée par ce navigateur.');
+            return Promise.resolve('');
+        }
+        if (this.ttsActive) {
+            console.warn('[STT] Écoute ignorée : TTS actif (anti-écho).');
+            return Promise.resolve('');
+        }
 
         const allowed = vocab
             ? new Set([...vocab, 'stop', 'annule', 'quitte'].map(w => w.toLowerCase()))
@@ -115,24 +124,40 @@ export class AudioIO {
             let resolved = false;
             this.listening = true;
 
-            const finish = (result) => {
+            const finish = (result, reason = 'normal') => {
                 if (resolved) return;
                 resolved = true;
                 this.listening = false;
                 clearTimeout(timer);
+                console.log(`[STT] Fin d'écoute (${reason}) -> Résultat retenu : "${result}"`);
                 resolve(result);
             };
 
             const timer = setTimeout(() => {
+                console.warn(`[STT] Timeout atteint (${timeout} ms)`);
                 try { this.recognition.stop(); } catch (e) {}
-                finish('');
+                finish('', 'timeout');
             }, timeout);
 
-            this.recognition.onresult = (event) => {
-                if (this.ttsActive) return finish('');
+            this.recognition.onstart = () => {
+                console.log('[STT] 🎙️ Micro ouvert, en attente de parole...');
+            };
 
-                // Parcourt les alternatives pour trouver une correspondance exacte avec vocab
-                const alternatives = Array.from(event.results[0]).map(r => r.transcript.trim().toLowerCase());
+            this.recognition.onspeechstart = () => {
+                console.log('[STT] 🗣️ Voix détectée !');
+            };
+
+            this.recognition.onspeechend = () => {
+                console.log('[STT] 🤫 Fin de parole détectée.');
+            };
+
+            this.recognition.onresult = (event) => {
+                if (this.ttsActive) return finish('', 'tts_interrupted');
+
+                const resultsList = Array.from(event.results[0]);
+                console.log('[STT] Résultats bruts :', resultsList.map(r => `"${r.transcript}" (${Math.round(r.confidence * 100)}%)`));
+
+                const alternatives = resultsList.map(r => r.transcript.trim().toLowerCase());
                 let matched = alternatives[0] || '';
 
                 if (allowed) {
@@ -142,17 +167,23 @@ export class AudioIO {
                     matched = hit || '';
                 }
 
-                if (matched) console.log(`  🎤 ${matched}`);
-                finish(matched);
+                finish(matched, 'onresult');
             };
 
-            this.recognition.onerror = () => finish('');
-            this.recognition.onend = () => finish('');
+            this.recognition.onerror = (event) => {
+                console.error(`[STT] ❌ Erreur : ${event.error}`, event.message || '');
+                finish('', `error:${event.error}`);
+            };
+
+            this.recognition.onend = () => {
+                finish('', 'onend_silence');
+            };
 
             try {
                 this.recognition.start();
             } catch (e) {
-                finish('');
+                console.error('[STT] Exception au démarrage :', e);
+                finish('', 'start_exception');
             }
         });
     }
