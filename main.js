@@ -6,6 +6,7 @@ import { AudioIO } from './audio_io.js';
 import { PluginContext } from './context.js';
 
 import { createPlugin as createLogicPlugin } from './plugin_logic.js';
+import { createPlugin as createPostePlugin } from './plugin_poste.js';
 
 const CMD_ALIASES = {
     temps: 't', heure: 't', demain: 'd', matin: 'm',
@@ -363,8 +364,10 @@ async function initApp() {
 
     // --- Enregistrement des plugins (1 seule fois au démarrage) ---
     const logicPlugin = createLogicPlugin();
+    const postePlugin = createPostePlugin();
     const plugins = {
-        [logicPlugin.name]: logicPlugin
+        [logicPlugin.name]: logicPlugin,
+        [postePlugin.name]: postePlugin
     };
 
     function findPlugin(word) {
