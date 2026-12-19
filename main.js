@@ -5,6 +5,8 @@ import { SchedulerEngine } from './scheduler.js';
 import { AudioIO } from './audio_io.js';
 import { PluginContext } from './context.js';
 
+import { createPlugin as createLogicPlugin } from './plugin_logic.js';
+
 const CMD_ALIASES = {
     temps: 't', heure: 't', demain: 'd', matin: 'm',
     reset: 'r', quitter: 'q', quitte: 'q', ignorer: 'i',
