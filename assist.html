@@ -198,6 +198,44 @@
             justify-content: flex-start;
             padding-left: 20px;
         }
+
+        /* --- ÉCRAN 3 : CONFIGURATION --- */
+        #ecran-config {
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+        #ecran-config input, #ecran-config select {
+            user-select: text;
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 16px;
+            margin-top: 4px;
+            margin-bottom: 12px;
+            background: #F8FAFC;
+            color: #0F172A;
+        }
+        #ecran-config label {
+            font-size: 14px;
+            font-weight: 700;
+            color: #BFDBFE;
+        }
+        .config-card {
+            background: rgba(15, 23, 42, 0.5);
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+        }
+        .contact-edit-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+        .contact-edit-row input {
+            margin: 0 !important;
+            padding: 8px !important;
+        }
     </style>
 </head>
 <body>
@@ -252,6 +290,7 @@
             <button class="btn" data-cmd="t">[t] +1h</button>
             <button class="btn" data-cmd="m">[m]atin</button>
             <button class="btn" data-cmd="r">[r]eset</button>
+            <button id="btn-ouvrir-config" class="btn" style="background-color: #1E293B;">⚙️</button>
         </div>
     </div>
 
@@ -261,6 +300,69 @@
         <div style="text-align:center; font-size:21px; font-weight:bold;">Qui souhaitez-vous appeler ?</div>
         <div id="liste-contacts"></div>
     </div>
+
+    <!-- ==================== ÉCRAN 3 : CONFIGURATION ==================== -->
+    <div id="ecran-config" class="screen hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h2 style="margin:0; font-size:22px;">⚙️ Réglages Elvy</h2>
+            <button id="btn-fermer-config" class="btn" style="background:#475569; padding:8px 14px;">✖</button>
+        </div>
+
+        <!-- Import rapide secrets.json -->
+        <div class="config-card">
+            <label>🚀 Import rapide (secrets.json ou sauvegarde) :</label>
+            <input type="file" id="cfg-import-json" accept=".json" style="background:transparent; color:white; padding:4px 0;">
+        </div>
+
+        <!-- Identité & IA -->
+        <div class="config-card">
+            <label>Prénom de l'utilisateur :</label>
+            <input type="text" id="cfg-prenom" placeholder="Ex: Jean">
+
+            <label>Fournisseur IA :</label>
+            <select id="cfg-provider">
+                <option value="gemini">Google Gemini</option>
+                <option value="groq">Groq</option>
+                <option value="openrouter">OpenRouter</option>
+            </select>
+
+            <label>Clé API Gemini :</label>
+            <input type="password" id="cfg-gemini-key" placeholder="AIzaSy...">
+
+            <label>Clé API Groq (optionnel) :</label>
+            <input type="password" id="cfg-groq-key" placeholder="gsk_...">
+        </div>
+
+        <!-- Contacts téléphoniques -->
+        <div class="config-card">
+            <label>📞 Contacts d'appel :</label>
+            <div id="cfg-contacts-list" style="margin-top:6px;"></div>
+            <button type="button" id="btn-add-contact" class="btn" style="background:#0284C7; width:100%; margin-top:6px; font-size:15px;">
+                + Ajouter un contact
+            </button>
+        </div>
+
+        <!-- Fichiers CSV personnels -->
+        <div class="config-card">
+            <label>📂 Activités (activities.csv) :</label>
+            <input type="file" id="cfg-csv-activities" accept=".csv" style="background:transparent; color:white; padding:4px 0;">
+            <div id="cfg-status-act" style="font-size:13px; color:#86EFAC; margin-bottom:8px;"></div>
+
+            <label>📂 Exercices physio (exercices.csv) :</label>
+            <input type="file" id="cfg-csv-exercices" accept=".csv" style="background:transparent; color:white; padding:4px 0;">
+            <div id="cfg-status-exo" style="font-size:13px; color:#86EFAC;"></div>
+        </div>
+
+        <!-- Boutons Save & Export -->
+        <button id="btn-save-config" class="btn" style="background:#16A34A; min-height:54px; font-size:19px;">
+            💾 Enregistrer et démarrer
+        </button>
+        <button id="btn-export-config" class="btn" style="background:#475569; min-height:44px; font-size:15px; margin-bottom:12px;">
+            📤 Exporter sauvegarde (.json)
+        </button>
+    </div>
+
+    
 </div>
 
 <script type="module" src="./main.js"></script>
