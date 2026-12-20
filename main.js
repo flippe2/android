@@ -36,6 +36,147 @@ const CONTACTS = [
     { nom: 'Médecin',        couleur: '#047857', ico: '🩺', tel: '' }
 ];
 
+const LOCAL_CONFIG_KEY = 'elvy_user_config_v1';
+
+function getLocalConfig() {
+    try {
+        const raw = localStorage.getItem(LOCAL_CONFIG_KEY);
+        return raw ? JSON.parse(raw) : null;
+    } catch { return null; }
+}
+
+function saveLocalConfig(data) {
+    localStorage.setItem(LOCAL_CONFIG_KEY, JSON.stringify(data));
+}
+
+function ouvrirEcranConfig(isFirstBoot = false) {
+    const ecranPrincipal = document.getElementById('ecran-principal');
+    const ecranConfig = document.getElementById('ecran-config');
+    const btnFermer = document.getElementById('btn-fermer-config');
+
+    ecranPrincipal.classList.add('hidden');
+    ecranConfig.classList.remove('hidden');
+    // Cache la croix de fermeture si c'est le tout premier démarrage (onboarding obligatoire)
+    btnFermer.style.display = isFirstBoot ? 'none' : 'flex';
+
+    // Charge les données existantes ou valeurs par défaut
+    const data = getLocalConfig() || {
+        prenom: '',
+        secrets: { ai_provider: 'gemini', gemini_api_key: '', groq_api_key: '', gemini_model: 'gemini-2.5-flash' },
+        contacts: CONTACTS.map(c => ({ ...c })), // Reprend vos contacts par défaut la 1ère fois
+        activitiesCsv: '',
+        exercicesCsv: ''
+    };
+
+    // Remplit les champs
+    document.getElementById('cfg-prenom').value = data.prenom || '';
+    document.getElementById('cfg-provider').value = data.secrets?.ai_provider || 'gemini';
+    document.getElementById('cfg-gemini-key').value = data.secrets?.gemini_api_key || '';
+    document.getElementById('cfg-groq-key').value = data.secrets?.groq_api_key || '';
+    if (data.activitiesCsv) document.getElementById('cfg-status-act').textContent = '✔ Fichier en mémoire';
+    if (data.exercicesCsv) document.getElementById('cfg-status-exo').textContent = '✔ Fichier en mémoire';
+
+    // Affichage des contacts éditables
+    const contactsContainer = document.getElementById('cfg-contacts-list');
+    contactsContainer.innerHTML = '';
+    const renderContactRow = (c = { nom: '', tel: '', couleur: '#1D4ED8', ico: '👤' }) => {
+        const row = document.createElement('div');
+        row.className = 'contact-edit-row';
+        row.dataset.couleur = c.couleur || '#1D4ED8';
+        row.dataset.ico = c.ico || '👤';
+        row.innerHTML = `
+            <input type="text" class="c-nom" value="${c.nom}" placeholder="Nom" style="flex:1;">
+            <input type="tel" class="c-tel" value="${c.tel}" placeholder="Numéro" style="flex:1.2;">
+        `;
+        contactsContainer.appendChild(row);
+    };
+    (data.contacts || []).forEach(renderContactRow);
+
+    document.getElementById('btn-add-contact').onclick = () => renderContactRow();
+
+    // Import rapide d'un secrets.json ou d'une sauvegarde
+    document.getElementById('cfg-import-json').onchange = (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            const imported = JSON.parse(evt.target.result);
+            if (imported.secrets) {
+                Object.assign(data, imported);
+            } else {
+                data.secrets = { ...data.secrets, ...imported };
+            }
+            document.getElementById('cfg-gemini-key').value = data.secrets.gemini_api_key || '';
+            document.getElementById('cfg-groq-key').value = data.secrets.groq_api_key || '';
+            document.getElementById('cfg-provider').value = data.secrets.ai_provider || 'gemini';
+            if (data.prenom) document.getElementById('cfg-prenom').value = data.prenom;
+            alert('Fichier JSON importé !');
+        };
+        reader.readAsText(file);
+    };
+
+    // Import CSV (activities.csv et exercices.csv)
+    const bindCsv = (id, key, statusId) => {
+        document.getElementById(id).onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                data[key] = evt.target.result;
+                document.getElementById(statusId).textContent = '✔ Fichier chargé avec succès';
+            };
+            reader.readAsText(file);
+        };
+    };
+    bindCsv('cfg-csv-activities', 'activitiesCsv', 'cfg-status-act');
+    bindCsv('cfg-csv-exercices', 'exercicesCsv', 'cfg-status-exo');
+
+    // Collecte des champs
+    const collectForm = () => {
+        data.prenom = document.getElementById('cfg-prenom').value.trim();
+        data.secrets.ai_provider = document.getElementById('cfg-provider').value;
+        data.secrets.gemini_api_key = document.getElementById('cfg-gemini-key').value.trim();
+        data.secrets.groq_api_key = document.getElementById('cfg-groq-key').value.trim();
+
+        const newContacts = [];
+        contactsContainer.querySelectorAll('.contact-edit-row').forEach(row => {
+            const nom = row.querySelector('.c-nom').value.trim();
+            const tel = row.querySelector('.c-tel').value.trim();
+            if (nom) newContacts.push({ nom, tel, couleur: row.dataset.couleur, ico: row.dataset.ico });
+        });
+        data.contacts = newContacts;
+        return data;
+    };
+
+    // Bouton Enregistrer
+    document.getElementById('btn-save-config').onclick = () => {
+        const finalData = collectForm();
+        if (!finalData.prenom || !finalData.secrets.gemini_api_key) {
+            alert('Veuillez renseigner au moins le prénom et la clé API Gemini.');
+            return;
+        }
+        saveLocalConfig(finalData);
+        location.reload(); // Redémarre proprement avec les nouveaux réglages
+    };
+
+    // Bouton Export
+    document.getElementById('btn-export-config').onclick = () => {
+        const finalData = collectForm();
+        const blob = new Blob([JSON.stringify(finalData, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `elvy-config-${finalData.prenom || 'senior'}.json`;
+        a.click();
+    };
+
+    // Bouton Fermer (sans sauvegarder)
+    btnFermer.onclick = () => {
+        ecranConfig.classList.add('hidden');
+        ecranPrincipal.classList.remove('hidden');
+    };
+}
+
+
 // --- Utilitaires de normalisation vocale ---
 function sansAccents(texte) {
     return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -124,6 +265,14 @@ class GuiBridgeContext extends PluginContext {
 
 // --- Démarrage de l'application ---
 async function initApp() {
+
+    // 0. Vérification de la configuration locale (Onboarding)
+    const localCfg = getLocalConfig();
+    if (!localCfg || !localCfg.secrets?.gemini_api_key) {
+        ouvrirEcranConfig(true);
+        return; // Stoppe le démarrage tant que l'onboarding n'est pas rempli
+    }
+    
     const doTest = true; // Active la barre [t] +1h, [m]atin, [r]eset
 
     console.log('[BOOT 1] Début initApp');  
@@ -144,6 +293,40 @@ async function initApp() {
     const brain = new AIBrain();
     await brain.init();
     console.log('[BOOT 3] AIBrain prêt');
+
+    // injecte les secrets locaux (écrase secrets.json)
+    brain.secrets = { ...brain.secrets, ...localCfg.secrets };
+
+    // Dans la barre de simulation, branchez le bouton ⚙️ avec mot de passe "123"
+    document.getElementById('btn-ouvrir-config')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pwd = window.prompt("Mot de passe configuration :");
+        if (pwd === "123") {
+            ouvrirEcranConfig(false);
+        } else if (pwd !== null) {
+            alert("Mot de passe incorrect.");
+        }
+    });
+    console.log('[BOOT 3bis] bouton config');
+
+    // Dans la section Écran 2 : Contacts & Appels -> utilise localCfg.contacts
+    const listeContactsEl = document.getElementById('liste-contacts');
+    const contactsActifs = (localCfg.contacts && localCfg.contacts.length > 0) ? localCfg.contacts : CONTACTS;
+    for (const c of contactsActifs) {
+        const btn = document.createElement('button');
+        btn.className = 'btn btn-contact';
+        btn.style.backgroundColor = c.couleur || '#1D4ED8';
+        btn.innerHTML = `<span>${c.ico || '👤'}</span><span>${c.nom}</span>`;
+        attachFlash(btn, () => {
+            fermerEcranAppel(`📞 Appel vers ${c.nom}...`);
+            if (c.tel) window.location.href = `tel:${c.tel}`;
+        });
+        listeContactsEl.appendChild(btn);
+    }
+
+    // Et pour le prénom :
+    const userName = localCfg.prenom || cfg.user?.first_name || 'Philippe';
+
 
     const audio = new AudioIO({ enabled: true, lang: 'fr-FR' });
     const sched = new SchedulerEngine({ clock, brain, config: cfg });
