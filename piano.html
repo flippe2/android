@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gamme Musicale 100% Python (Pyodide)</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            text-align: center;
+            max-width: 580px;
+            margin: 24px auto;
+            padding: 0 16px;
+            background-color: #f4f4f9;
+        }
+        #piano {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+        button.note {
+            width: 75px;
+            height: 140px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            background: white;
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            touch-action: manipulation;
+        }
+        button.note:active {
+            background-color: #1a73e8;
+            color: white;
+            transform: translateY(3px);
+        }
+        button#btnMystere {
+            padding: 14px 24px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        #info { font-size: 1.1rem; font-weight: bold; margin-top: 16px; color: #1a73e8; }
+        
+        /* Zone de debug visible sur PC et mobile */
+        #debugBox {
+            margin-top: 24px;
+            padding: 12px;
+            background: #1e1e1e;
+            color: #00ff66;
+            font-family: monospace;
+            font-size: 0.85rem;
+            text-align: left;
+            border-radius: 8px;
+            max-height: 180px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Do Ré Mi Fa Sol en Python pur</h2>
+    <p id="statut">Initialisation...</p>
+
+    <div id="piano"></div>
+
+    <button id="btnMystere" disabled>🎲 Jouer une note au hasard (random)</button>
+    <p id="info"></p>
+
+    <div id="debugBox">--- Journal de démarrage ---</div>
+
+    <script>
+        const debugBox = document.getElementById("debugBox");
+        const statutEl = document.getElementById("statut");
+
+        function logDebug(msg) {
+            const heure = new Date().toLocaleTimeString();
+            console.log(`[${heure}] ${msg}`);
+            debugBox.textContent += `\n[${heure}] ${msg}`;
+            debugBox.scrollTop = debugBox.scrollHeight;
+        }
+
+        // Détection automatique : local vs GitHub Pages
+        const host = window.location.hostname;
+        const isLocal = (host === "localhost" || host === "127.0.0.1" || host === "");
+        const baseURL = isLocal
+            ? "./pyodide/"
+            : "https://cdn." + "jsdelivr.net/pyodide/v0.27.5/full/";
+
+        logDebug(`Hôte détecté : "${host || 'fichier local'}" -> Mode ${isLocal ? "LOCAL" : "EN LIGNE (CDN)"}`);
+        logDebug(`Source Pyodide : ${baseURL}pyodide.js`);
+
+        // Chargement dynamique du script pyodide.js
+        const scriptTag = document.createElement("script");
+        scriptTag.src = baseURL + "pyodide.js";
+
+        scriptTag.onload = async () => {
+            logDebug("Script pyodide.js chargé avec succès. Démarrage du moteur Python...");
+            statutEl.textContent = "Téléchargement de l'environnement Python...";
+            try {
+                const t0 = performance.now();
+                let pyodide = await loadPyodide({ indexURL: baseURL });
+                const sec = ((performance.now() - t0) / 1000).toFixed(2);
+                logDebug(`Moteur Python prêt en ${sec}s ! Exécution du script...`);
+
+                // Redirige les print() de Python vers notre journal visuel
+                pyodide.setStdout({ batched: (msg) => logDebug(`[Python print] ${msg}`) });
+
+                pyodide.runPython(document.getElementById("code-python").textContent);
+            } catch (err) {
+                logDebug(`ERREUR Pyodide : ${err.message}`);
+                statutEl.textContent = "Erreur lors du chargement de Python.";
+            }
+        };
+
+        scriptTag.onerror = () => {
+            logDebug(`ERREUR RÉSEAU : Impossible de charger ${baseURL}pyodide.js`);
+            statutEl.textContent = "Échec du chargement de pyodide.js (vérifiez le chemin ou la connexion).";
+        };
+
+        document.head.appendChild(scriptTag);
+    </script>
+
+    <!-- VOTRE LOGIQUE EN PYTHON PUR -->
+    <script type="text/python" id="code-python">
+        import sys
+        import random
+        import js
+        from pyodide.ffi import create_proxy
+
+        print(f"Version Python active : {sys.version.split()[0]}")
+
+        NOTES = [
+            ("Do",  261.63),
+            ("Ré",  293.66),
+            ("Mi",  329.63),
+            ("Fa",  349.23),
+            ("Sol", 392.00),
+        ]
+
+        audio_ctx = None
+
+        def jouer_frequence(freq, duree=0.5):
+            global audio_ctx
+            if audio_ctx is None:
+                AudioContext = getattr(js.window, "AudioContext", None) or js.window.webkitAudioContext
+                audio_ctx = AudioContext.new()
+                print("AudioContext initialisé.")
+            if audio_ctx.state == "suspended":
+                audio_ctx.resume()
+
+            maintenant = audio_ctx.currentTime
+            osc = audio_ctx.createOscillator()
+            gain = audio_ctx.createGain()
+
+            osc.type = "triangle"
+            osc.frequency.setValueAtTime(freq, maintenant)
+
+            gain.gain.setValueAtTime(0.001, maintenant)
+            gain.gain.exponentialRampToValueAtTime(0.35, maintenant + 0.03)
+            gain.gain.exponentialRampToValueAtTime(0.001, maintenant + duree)
+
+            osc.connect(gain)
+            gain.connect(audio_ctx.destination)
+
+            osc.start(maintenant)
+            osc.stop(maintenant + duree)
+
+        piano_div = js.document.getElementById("piano")
+
+        for nom, freq in NOTES:
+            btn = js.document.createElement("button")
+            btn.className = "note"
+            btn.textContent = nom
+
+            def au_clic(event, f=freq, n=nom):
+                event.preventDefault()
+                jouer_frequence(f)
+                js.document.getElementById("info").textContent = f"Note jouée : {n}"
+                print(f"Touche pressée : {n} ({f} Hz)")
+
+            btn.addEventListener("pointerdown", create_proxy(au_clic))
+            piano_div.appendChild(btn)
+
+        def note_au_hasard(event):
+            nom, freq = random.choice(NOTES)
+            jouer_frequence(freq, 0.7)
+            js.document.getElementById("info").textContent = f"Note aléatoire : {nom}"
+            print(f"Tirage random : {nom}")
+
+        btn_mystere = js.document.getElementById("btnMystere")
+        btn_mystere.addEventListener("click", create_proxy(note_au_hasard))
+        btn_mystere.disabled = False
+
+        js.document.getElementById("statut").textContent = "Python prêt ! Touchez une note."
+        print("Interface prête à l'emploi.")
+    </script>
+
+</body>
+</html>
