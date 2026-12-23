@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zébulon - Prototype Pyodide</title>
-    <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+    <title>Zébulon - Prototype Pyodide + Accéléromètre</title>
+    <script src="https://jsdelivr.net"></script>
     <style>
         body {
             font-family: system-ui, -apple-system, sans-serif;
@@ -49,6 +49,14 @@
             font-weight: bold;
             cursor: pointer;
         }
+        #sensor-btn {
+            background: #27ae60;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            display: none;
+        }
         textarea {
             width: 100%;
             height: 220px;
@@ -65,6 +73,7 @@
             font-weight: bold;
             color: #555;
             text-align: center;
+            margin-bottom: 10px;
         }
     </style>
 </head>
@@ -77,21 +86,21 @@
         <select id="mode-select" disabled>
             <option value="tier1">Tier 1 : Manuel pur (Clic = enregistrer / écouter)</option>
             <option value="tier2">Tier 2 : Semi-assisté (Lever -> Bip -> Clic pour mémo)</option>
-            <option value="tier3">Tier 3 : Boucle active (Lever -> Auto-mémo toutes les 10s)</option>
+            <option value="tier3">Tier 3 : Boucle active (Lever -> Auto-mémo toutes les 8s)</option>
             <option value="tier4">Tier 4 : Compagnon IA (Routines, Météo, Saint du jour)</option>
-            <option value="game">Jeu : Le Contre-Temps (Presser entre les bips)</option>
+            <option value="game">Jeu : Le Contre-Temps (Pour occuper les petits-enfants)</option>
         </select>
 
-        <button id="stand-btn" disabled>🧍 Simuler "Se lever" (Accéléromètre)</button>
+        <button id="sensor-btn">📱 Activer le vrai accéléromètre</button>
+        <button id="stand-btn" disabled>🧍 Simuler "Se lever" (Test manuel)</button>
         
-        <button id="main-btn" disabled>BOUTON UNIQUE<br><small style="font-size:0.85rem; font-weight:normal;">Court: Oui/Écouter | Long (1.5s): Stop | 3x: SOS</small></button>
+        <button id="main-btn" disabled>BOUTON UNIQUE<br><small style="font-size:0.85rem; font-weight:normal;">Court: Oui/Écouter | Long (1.2s): Stop | 3x: SOS</small></button>
     </div>
 
     <label for="log-area"><strong>Journal d'expérimentation :</strong></label>
     <textarea id="log-area" readonly></textarea>
 
 <script>
-    // Pont Audio & TTS côté navigateur (appelé par Python)
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 
     window.playBeep = function(freq = 440, duration = 0.15, type = 'sine') {
@@ -116,13 +125,22 @@
         window.speechSynthesis.speak(utterance);
     };
 
-    // Initialisation de Pyodide et exécution du code Python
+    // Détection de plateforme (Android / Mobile vs PC)
+    window.isAndroidOrMobile = function() {
+        return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    };
+
+    window.hasMotionSupport = function() {
+        return 'DeviceMotionEvent' in window;
+    };
+
     async function main() {
         const pyodide = await loadPyodide();
         
         const pythonCode = `
 import asyncio
 import time
+import math
 from js import document, window
 from pyodide.ffi import create_proxy
 
@@ -138,21 +156,68 @@ class ZebulonProto:
         self.game_running = False
         self.last_beat = 0
         
+        # Variables accéléromètre
+        self.sensor_active = False
+        self.last_stand_time = 0
+        self.motion_threshold = 13.8  # Seuil (gravité = ~9.8 m/s²)
+        
         # Éléments DOM
         self.log_el = document.getElementById("log-area")
         self.mode_el = document.getElementById("mode-select")
         self.btn_el = document.getElementById("main-btn")
         self.stand_el = document.getElementById("stand-btn")
+        self.sensor_el = document.getElementById("sensor-btn")
         
         # Liaison événements
         self.mode_el.addEventListener("change", create_proxy(self.on_mode_change))
         self.stand_el.addEventListener("click", create_proxy(self.on_stand_up))
-        
-        # Gestion tactile et souris pour appui court / long
+        self.sensor_el.addEventListener("click", create_proxy(self.enable_sensor))
         self.btn_el.addEventListener("pointerdown", create_proxy(self.on_btn_down))
         self.btn_el.addEventListener("pointerup", create_proxy(self.on_btn_up))
         
-        self.log("Système prêt. Sélectionne un mode ou appuie sur le bouton.")
+        self.check_environment()
+
+    def check_environment(self):
+        is_mobile = window.isAndroidOrMobile()
+        has_motion = window.hasMotionSupport()
+        
+        if is_mobile and has_motion:
+            self.log("📱 Appareil mobile/Android détecté avec support accéléromètre.")
+            self.sensor_el.style.display = "block"
+            # Sur Android Chrome, on peut souvent écouter directement sans permission explicite
+            self.enable_sensor(None)
+        elif has_motion:
+            self.log("💻 PC détecté (API mouvement présente mais probablement sans capteur physique).")
+            self.log("Utilise le bouton orange 'Simuler Se lever' pour tester.")
+        else:
+            self.log("💻 PC détecté sans capteur de mouvement. Mode simulation actif.")
+
+    def enable_sensor(self, event):
+        if self.sensor_active:
+            return
+        try:
+            window.addEventListener("devicemotion", create_proxy(self.on_device_motion))
+            self.sensor_active = True
+            self.sensor_el.textContent = "✅ Accéléromètre actif (Secoue ou lève-toi)"
+            self.sensor_el.style.background = "#1e8449"
+            self.log("📡 Écoute de l'accéléromètre démarrée (seuil > 13.8 m/s²).")
+        except Exception as e:
+            self.log(f"Erreur activation capteur : {e}")
+
+    def on_device_motion(self, event):
+        acc = event.accelerationIncludingGravity
+        if not acc or acc.x is None:
+            return
+        
+        # Calcul de la magnitude totale du vecteur d'accélération
+        magnitude = math.sqrt(acc.x**2 + acc.y**2 + acc.z**2)
+        now = time.time()
+        
+        # Détection d'un mouvement franc (lever) avec pause de 6s entre deux détections
+        if magnitude > self.motion_threshold and (now - self.last_stand_time) > 6.0:
+            self.last_stand_time = now
+            self.log(f"📈 Pic accéléromètre détecté ({magnitude:.1f} m/s²)")
+            self.on_stand_up(None)
 
     def log(self, msg):
         timestamp = time.strftime("%H:%M:%S")
@@ -164,7 +229,7 @@ class ZebulonProto:
         self.loop_active = False
         self.game_running = False
         self.waiting_for_intent = False
-        self.log(f"--- Changement de mode : {self.mode.upper()} ---")
+        self.log(f"--- Mode sélectionné : {self.mode.upper()} ---")
         window.playBeep(520, 0.1)
         
         if self.mode == "tier4":
@@ -180,7 +245,7 @@ class ZebulonProto:
         now = time.time()
         duration = now - self.press_start
         
-        # Détection triple clic (SOS)
+        # Triple clic (SOS)
         self.click_times = [t for t in self.click_times if now - t < 1.2]
         self.click_times.append(now)
         if len(self.click_times) >= 3:
@@ -199,7 +264,6 @@ class ZebulonProto:
         self.log("🚨 ALERTE SOS DÉCLENCHÉE (3 appuis rapides) !")
         window.playBeep(880, 0.5, 'sawtooth')
         window.speak("Alerte envoyée à votre proche.")
-
     def handle_long_press(self):
         self.log("Appui LONG -> NON / STOP / ANNULER")
         window.playBeep(260, 0.25)
@@ -225,7 +289,6 @@ class ZebulonProto:
                 asyncio.ensure_future(self.run_rhythm_game())
             else:
                 delta = time.time() - self.last_beat
-                # Le tempo est de 1.2s ; le contre-temps idéal est autour de 0.6s
                 if 0.35 <= delta <= 0.85:
                     self.log(f"🎯 Bravo ! Contre-temps réussi ({delta:.2f}s)")
                     window.playBeep(660, 0.1)
@@ -249,7 +312,7 @@ class ZebulonProto:
                 self.log(f"Lecture mémo : '{self.memo_text}'")
                 window.speak(self.memo_text)
             else:
-                self.log("Rien en mémoire. Simule 'Se lever' pour tester.")
+                self.log("Rien en mémoire. Lève-toi ou simule 'Se lever'.")
 
         elif self.mode == "tier3":
             if self.has_memo:
@@ -268,9 +331,8 @@ class ZebulonProto:
         self.has_memo = True
         self.log(f"🎙️ Bip fin. Mémo enregistré : '{self.memo_text}'")
 
-
     def on_stand_up(self, event):
-        self.log("🧍 Mouvement détecté : L'utilisateur se lève !")
+        self.log("🧍 Événement 'Se lever' déclenché !")
         
         if self.mode == "tier1":
             self.log("Tier 1 : Aucun bip automatique (mode silencieux).")
@@ -291,9 +353,9 @@ class ZebulonProto:
     async def tier3_auto_loop(self):
         await self.simulate_recording()
         self.loop_active = True
-        self.log("🔄 Boucle active démarrée (rappel toutes les 6s pour le test)...")
+        self.log("🔄 Boucle active démarrée (rappel toutes les 8s pour le test)...")
         while self.loop_active:
-            await asyncio.sleep(6.0)
+            await asyncio.sleep(8.0)
             if self.loop_active:
                 self.log(f"🔔 Rappel auto : '{self.memo_text}' (Appui long pour stopper)")
                 window.speak(self.memo_text)
