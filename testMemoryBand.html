@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zébulon - Prototype Pyodide</title>
+    <script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 15px;
+            background: #f4f4f9;
+            color: #222;
+        }
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        select, button {
+            font-size: 1.1rem;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+        }
+        #main-btn {
+            height: 140px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: #2b5b84;
+            color: white;
+            border: none;
+            cursor: pointer;
+            user-select: none;
+            touch-action: manipulation;
+            transition: transform 0.1s, background 0.2s;
+        }
+        #main-btn:active {
+            transform: scale(0.97);
+            background: #1d3f5e;
+        }
+        #stand-btn {
+            background: #e67e22;
+            color: white;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        textarea {
+            width: 100%;
+            height: 220px;
+            font-family: monospace;
+            font-size: 0.9rem;
+            padding: 10px;
+            box-sizing: border-box;
+            border-radius: 8px;
+            border: 1px solid #bbb;
+            background: #1e1e1e;
+            color: #00ff66;
+        }
+        .status {
+            font-weight: bold;
+            color: #555;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="status" id="status">Chargement de Python (Pyodide)...</div>
+
+    <div class="controls">
+        <label for="mode-select"><strong>Mode / Niveau :</strong></label>
+        <select id="mode-select" disabled>
+            <option value="tier1">Tier 1 : Manuel pur (Clic = enregistrer / écouter)</option>
+            <option value="tier2">Tier 2 : Semi-assisté (Lever -> Bip -> Clic pour mémo)</option>
+            <option value="tier3">Tier 3 : Boucle active (Lever -> Auto-mémo toutes les 10s)</option>
+            <option value="tier4">Tier 4 : Compagnon IA (Routines, Météo, Saint du jour)</option>
+            <option value="game">Jeu : Le Contre-Temps (Presser entre les bips)</option>
+        </select>
+
+        <button id="stand-btn" disabled>🧍 Simuler "Se lever" (Accéléromètre)</button>
+        
+        <button id="main-btn" disabled>BOUTON UNIQUE<br><small style="font-size:0.85rem; font-weight:normal;">Court: Oui/Écouter | Long (1.5s): Stop | 3x: SOS</small></button>
+    </div>
+
+    <label for="log-area"><strong>Journal d'expérimentation :</strong></label>
+    <textarea id="log-area" readonly></textarea>
+
+<script>
+    // Pont Audio & TTS côté navigateur (appelé par Python)
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    window.playBeep = function(freq = 440, duration = 0.15, type = 'sine') {
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+    };
+
+    window.speak = function(text) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'fr-FR';
+        utterance.rate = 0.95;
+        window.speechSynthesis.speak(utterance);
+    };
+
+    // Initialisation de Pyodide et exécution du code Python
+    async function main() {
+        const pyodide = await loadPyodide();
+        
+        const pythonCode = `
+import asyncio
+import time
+from js import document, window
+from pyodide.ffi import create_proxy
+
+class ZebulonProto:
+    def __init__(self):
+        self.mode = "tier1"
+        self.press_start = 0
+        self.click_times = []
+        self.has_memo = False
+        self.memo_text = "Donner du lait au chat"
+        self.loop_active = False
+        self.waiting_for_intent = False
+        self.game_running = False
+        self.last_beat = 0
+        
+        # Éléments DOM
+        self.log_el = document.getElementById("log-area")
+        self.mode_el = document.getElementById("mode-select")
+        self.btn_el = document.getElementById("main-btn")
+        self.stand_el = document.getElementById("stand-btn")
+        
+        # Liaison événements
+        self.mode_el.addEventListener("change", create_proxy(self.on_mode_change))
+        self.stand_el.addEventListener("click", create_proxy(self.on_stand_up))
+        
+        # Gestion tactile et souris pour appui court / long
+        self.btn_el.addEventListener("pointerdown", create_proxy(self.on_btn_down))
+        self.btn_el.addEventListener("pointerup", create_proxy(self.on_btn_up))
+        
+        self.log("Système prêt. Sélectionne un mode ou appuie sur le bouton.")
+
+    def log(self, msg):
+        timestamp = time.strftime("%H:%M:%S")
+        self.log_el.value += f"[{timestamp}] {msg}\\n"
+        self.log_el.scrollTop = self.log_el.scrollHeight
+
+    def on_mode_change(self, event):
+        self.mode = self.mode_el.value
+        self.loop_active = False
+        self.game_running = False
+        self.waiting_for_intent = False
+        self.log(f"--- Changement de mode : {self.mode.upper()} ---")
+        window.playBeep(520, 0.1)
+        
+        if self.mode == "tier4":
+            window.speak("Bonjour. Il est 15 heures, grand soleil, 18 degrés. Aujourd'hui nous fêtons la Saint Armand.")
+            self.log("TTS: Annonce heure + météo + Saint du jour.")
+        elif self.mode == "game":
+            self.log("Jeu Contre-Temps : Appuie court pour démarrer, puis tape ENTRE les bips !")
+
+    def on_btn_down(self, event):
+        self.press_start = time.time()
+
+    def on_btn_up(self, event):
+        now = time.time()
+        duration = now - self.press_start
+        
+        # Détection triple clic (SOS)
+        self.click_times = [t for t in self.click_times if now - t < 1.2]
+        self.click_times.append(now)
+        if len(self.click_times) >= 3:
+            self.click_times = []
+            self.trigger_sos()
+            return
+
+        if duration >= 1.2:
+            self.handle_long_press()
+        else:
+            self.handle_short_press()
+
+    def trigger_sos(self):
+        self.loop_active = False
+        self.game_running = False
+        self.log("🚨 ALERTE SOS DÉCLENCHÉE (3 appuis rapides) !")
+        window.playBeep(880, 0.5, 'sawtooth')
+        window.speak("Alerte envoyée à votre proche.")
+
+    def handle_long_press(self):
+        self.log("Appui LONG -> NON / STOP / ANNULER")
+        window.playBeep(260, 0.25)
+        if self.loop_active:
+            self.loop_active = False
+            self.has_memo = False
+            self.log("Boucle de rappel arrêtée (tâche accomplie).")
+        elif self.game_running:
+            self.game_running = False
+            self.log("Jeu arrêté.")
+        elif self.waiting_for_intent:
+            self.waiting_for_intent = False
+            self.log("Proposition ignorée.")
+        else:
+            self.has_memo = False
+            self.log("Mémo effacé.")
+
+    def handle_short_press(self):
+        self.log("Appui COURT -> OUI / ÉCOUTER / ACTION")
+        
+        if self.mode == "game":
+            if not self.game_running:
+                asyncio.ensure_future(self.run_rhythm_game())
+            else:
+                delta = time.time() - self.last_beat
+                # Le tempo est de 1.2s ; le contre-temps idéal est autour de 0.6s
+                if 0.35 <= delta <= 0.85:
+                    self.log(f"🎯 Bravo ! Contre-temps réussi ({delta:.2f}s)")
+                    window.playBeep(660, 0.1)
+                else:
+                    self.log(f"❌ Trop près du bip ({delta:.2f}s)")
+                    window.playBeep(200, 0.15)
+            return
+
+        if self.mode == "tier1":
+            if not self.has_memo:
+                asyncio.ensure_future(self.simulate_recording())
+            else:
+                self.log(f"Lecture mémo : '{self.memo_text}'")
+                window.speak(self.memo_text)
+
+        elif self.mode == "tier2":
+            if self.waiting_for_intent:
+                self.waiting_for_intent = False
+                asyncio.ensure_future(self.simulate_recording())
+            elif self.has_memo:
+                self.log(f"Lecture mémo : '{self.memo_text}'")
+                window.speak(self.memo_text)
+            else:
+                self.log("Rien en mémoire. Simule 'Se lever' pour tester.")
+
+        elif self.mode == "tier3":
+            if self.has_memo:
+                self.log(f"Répétition immédiate : '{self.memo_text}'")
+                window.speak(self.memo_text)
+
+        elif self.mode == "tier4":
+            self.log("IA : Validation de la suggestion.")
+            window.speak("Très bien, je commande un pack de 12 litres de lait.")
+
+    async def simulate_recording(self):
+        self.log("🎙️ Bip début enregistrement (parlez pendant 3s)...")
+        window.playBeep(580, 0.15)
+        await asyncio.sleep(3.0)
+        window.playBeep(440, 0.15)
+        self.has_memo = True
+        self.log(f"🎙️ Bip fin. Mémo enregistré : '{self.memo_text}'")
+
+
+    def on_stand_up(self, event):
+        self.log("🧍 Mouvement détecté : L'utilisateur se lève !")
+        
+        if self.mode == "tier1":
+            self.log("Tier 1 : Aucun bip automatique (mode silencieux).")
+            
+        elif self.mode == "tier2":
+            self.waiting_for_intent = True
+            window.playBeep(500, 0.15)
+            self.log("Zébulon fait 'Bip ?' -> Appui court pour enregistrer, long pour ignorer.")
+            
+        elif self.mode == "tier3":
+            asyncio.ensure_future(self.tier3_auto_loop())
+            
+        elif self.mode == "tier4":
+            window.playBeep(500, 0.15)
+            window.speak("Vous allez dans la cuisine ? Pensez au lait du chat, et buvez un grand verre d'eau.")
+            self.log("IA : Contexte cuisine détecté -> Rappel lait + hydratation.")
+
+    async def tier3_auto_loop(self):
+        await self.simulate_recording()
+        self.loop_active = True
+        self.log("🔄 Boucle active démarrée (rappel toutes les 6s pour le test)...")
+        while self.loop_active:
+            await asyncio.sleep(6.0)
+            if self.loop_active:
+                self.log(f"🔔 Rappel auto : '{self.memo_text}' (Appui long pour stopper)")
+                window.speak(self.memo_text)
+
+    async def run_rhythm_game(self):
+        self.game_running = True
+        self.log("🎵 Jeu démarré ! Appuie entre les bips (Appui long pour quitter).")
+        while self.game_running:
+            self.last_beat = time.time()
+            window.playBeep(440, 0.1)
+            await asyncio.sleep(1.2)
+
+app = ZebulonProto()
+`;
+        await pyodide.runPythonAsync(pythonCode);
+        
+        document.getElementById("status").textContent = "✅ Prêt (Python / Pyodide actif)";
+        document.getElementById("mode-select").disabled = false;
+        document.getElementById("main-btn").disabled = false;
+        document.getElementById("stand-btn").disabled = false;
+    }
+
+    main();
+</script>
+</body>
+</html>
